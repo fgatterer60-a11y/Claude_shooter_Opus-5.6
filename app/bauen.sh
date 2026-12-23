@@ -24,7 +24,7 @@ mkdir -p "$C/MacOS" "$C/Resources/spiel/teile"
 clang -O2 -Wall -mmacosx-version-min=13.0 -arch arm64 -o "$C/MacOS/STAUWERK" app/start.c
 cp app/Info.plist "$C/"
 cp app/LIZENZEN.txt spiel.blend "$C/Resources/"
-for m in kern karte bots ansicht sturz pad netz menue spiel; do cp "spiel/$m.py" "$C/Resources/spiel/"; done
+for m in kern karte bots ansicht sturz pad maus netz menue spiel; do cp "spiel/$m.py" "$C/Resources/spiel/"; done
 cp spiel/teile/*.json spiel/teile/*.npz "$C/Resources/spiel/teile/"
 
 I="$(mktemp -d)/s.iconset"

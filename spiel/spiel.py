@@ -10,6 +10,7 @@ from ansicht import *
 from netz import Host,Gast,Sucher,PORT,eigene_adresse,sauber
 from menue import Menue
 from pad import Pad
+from maus import Maus
 AP=argparse.ArgumentParser(); AP.add_argument('--gegner',type=int,default=None); AP.add_argument('--stufe',default=None,choices=list(STUFEN)); AP.add_argument('--ziel',type=int,default=None); AP.add_argument('--fenster',action='store_true'); AP.add_argument('--maus',type=float,default=None); AP.add_argument('--test',default=''); AP.add_argument('--stumm',action='store_true'); AP.add_argument('--host',action='store_true'); AP.add_argument('--beitritt',default=''); AP.add_argument('--name',default=''); AP.add_argument('--port',type=int,default=PORT)
 ARG=AP.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 ABLAGE=os.path.expanduser('~/Library/Application Support/STAUWERK' if sys.platform=='darwin' else '~/.config/stauwerk'); MERK=os.path.join(ABLAGE,'einstellungen.json')
@@ -353,7 +354,7 @@ class SPIEL_OT_lauf(bpy.types.Operator):
     bl_idname='wm.stauwerk'; bl_label='Stauwerk'; bl_options={'BLOCKING'}
     def invoke(s,c,e):
         global G
-        G=s.g=Spiel(); s.a=c.area; s.r=c.region; s.rv=c.space_data.region_3d; s.sd=c.space_data; s.win=c.window; s.an=Anzeige(s.g); s.hd=bpy.types.SpaceView3D.draw_handler_add(s.an.malen,(),'WINDOW','POST_PIXEL'); s.ti=c.window_manager.event_timer_add(1/125,window=c.window); s.t=time.perf_counter(); s.zg=Zeiger(); s.sk=max(1,round(c.area.width/max(1,c.window.width))); s.zgr=None; c.window_manager.modal_handler_add(s); return {'RUNNING_MODAL'}
+        G=s.g=Spiel(); s.a=c.area; s.r=c.region; s.rv=c.space_data.region_3d; s.sd=c.space_data; s.win=c.window; s.an=Anzeige(s.g); s.hd=bpy.types.SpaceView3D.draw_handler_add(s.an.malen,(),'WINDOW','POST_PIXEL'); s.ti=c.window_manager.event_timer_add(1/125,window=c.window); s.t=time.perf_counter(); s.zg=Zeiger(); s.mf=Maus(); s.fern=0.; (s.mf.hol() if s.mf.da and not SIM else None); s.sk=max(1,round(c.area.width/max(1,c.window.width))); s.zgr=None; c.window_manager.modal_handler_add(s); return {'RUNNING_MODAL'}
     def modal(s,c,e):
         try:
             g=s.g
@@ -362,11 +363,19 @@ class SPIEL_OT_lauf(bpy.types.Operator):
                 t=time.perf_counter(); dt=min(.1,t-s.t)
                 if dt<.004: return {'RUNNING_MODAL'}
                 if s.zgr!=g.pause: s.zgr=g.pause; s.win.cursor_modal_set('DEFAULT' if g.pause else 'NONE'); s.zg=Zeiger()      # im Menue ist der Mauszeiger da
+                if s.mf.da and not SIM:                                         # Maus direkt vom System, siehe maus.py
+                    if not g.pause and s.mf.vorn():
+                        s.fern=0.; s.mf.fang(not ARG.fenster); mx,my=s.mf.weg()
+                        if g.ich.lebt and (mx or my): g.blick(mx,my)
+                    else:
+                        if s.mf.an: s.mf.los(); g.los()
+                        s.fern=0. if g.pause else s.fern+dt                     # nicht im Vordergrund: Pause statt toter Maus
+                        if s.fern>.5 and not ARG.test: s.fern=0.; g.halt()
                 if g.pad.bild(g,dt): return s.schluss(c)
                 s.t=t; g.bild(dt,s.rv,s.sd); g.zeiten.append((dt,time.perf_counter()-t)); g.zeiten=g.zeiten[-600:]; s.a.tag_redraw()
             elif e.type in('MOUSEMOVE','INBETWEEN_MOUSEMOVE'):
-                g.mp=(e.mouse_x-s.r.x,e.mouse_y-s.r.y); (g.men.bewegt(*g.mp) if g.pause else None); dx,dy,hin=s.zg(e.mouse_x,e.mouse_y,s.win.width*s.sk,s.win.height*s.sk,not g.pause and not SIM)
-                if not g.pause and g.ich.lebt: g.blick(dx/s.sk,dy/s.sk)              # Bildpunkte -> Punkte: Retina zaehlt sonst doppelt
+                g.mp=(e.mouse_x-s.r.x,e.mouse_y-s.r.y); (g.men.bewegt(*g.mp) if g.pause else None); dx,dy,hin=s.zg(e.mouse_x,e.mouse_y,s.win.width*s.sk,s.win.height*s.sk,not g.pause and not SIM and not s.mf.da)
+                if not g.pause and g.ich.lebt and (SIM or not s.mf.da): g.blick(dx/s.sk,dy/s.sk)              # Bildpunkte -> Punkte: Retina zaehlt sonst doppelt
                 if hin: s.win.cursor_warp(*hin)
             elif e.type=='WINDOW_DEACTIVATE': (g.halt() if not ARG.test else None); g.los(); s.zg=Zeiger()
             else:
@@ -376,6 +385,7 @@ class SPIEL_OT_lauf(bpy.types.Operator):
             import traceback; traceback.print_exc(); return s.schluss(c)
         return {'RUNNING_MODAL'}
     def schluss(s,c):
+        s.mf.los()
         if s.g.netz: s.g.netz.zu()
         c.window_manager.event_timer_remove(s.ti); bpy.types.SpaceView3D.draw_handler_remove(s.hd,'WINDOW'); s.win.cursor_modal_restore(); print('SPIEL ENDE')
         bpy.app.timers.register(lambda: bpy.ops.wm.quit_blender() and None,first_interval=.05); return {'FINISHED'}

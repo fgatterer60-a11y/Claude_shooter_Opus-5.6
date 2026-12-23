@@ -10,6 +10,9 @@ def hol(p,c):
     for o in b.objects: c.objects.link(o)
     return list(b.objects)
 hol(f'{D0}/teile/aussen.blend',KA)
+# ---- Felsen: grobe Fassung aus dem grossen Netz nehmen, feine einsetzen (fels_bauen.py)
+import fels
+d_=bpy.data.objects['Aussen_Dinge'].data; w_=[int(i) for k in fels.flaechen(d_) for i in k]; bm=bmesh.new(); bm.from_mesh(d_); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[bm.faces[i] for i in w_],context='FACES'); bm.to_mesh(d_); bm.free(); hol(f'{D0}/teile/fels.blend',KA)
 with bpy.data.libraries.load(f'{D0}/teile/aussen.blend',link=False) as (a,b): b.worlds=['Himmel']
 HIMMEL=b.worlds[0]
 # ---- gebackenes Eckenlicht glaetten: Ecken am selben Punkt mit aehnlicher Flaechenrichtung mitteln; Scheiben neu faerben
