@@ -22,7 +22,7 @@ Du brauchst einen Mac mit Apple-Chip und [Blender 5.3](https://www.blender.org/d
 ./spielen.command
 ```
 
-Beim ersten Start wird die Spielszene `spiel.blend` gebaut, das dauert etwa eine Minute. Sie liegt nicht im Repository, weil sie größer ist als die 100 MB, die GitHub je Datei erlaubt.
+Beim ersten Start wird die Spielszene `spiel.blend` gebaut, das dauert ein paar Sekunden. Sie liegt nicht im Repository, weil sie größer ist als die 100 MB, die GitHub je Datei erlaubt.
 
 ## App bauen
 
