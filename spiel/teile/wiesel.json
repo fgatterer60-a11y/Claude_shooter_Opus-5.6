@@ -1,0 +1,60 @@
+{
+ "key": "wiesel",
+ "name": "WIESEL",
+ "art": "Kompakte Maschinenpistole",
+ "typ": "magazin",
+ "hub": 0.062,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  1.93,
+  2.6,
+  0.66
+ ],
+ "optik": {
+  "visier": [
+   [
+    -0.078,
+    0.074,
+    0.012
+   ],
+   [
+    0.125,
+    0.074,
+    0.0,
+    0.013,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.3,
+  0.25
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.2399999999999998,
+  3.6
+ ]
+}

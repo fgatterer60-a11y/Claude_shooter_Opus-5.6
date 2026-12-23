@@ -1,0 +1,60 @@
+{
+ "key": "rotgrat",
+ "name": "ROTGRAT 7",
+ "art": "Sturmgewehr Angreifer",
+ "typ": "magazin",
+ "hub": 0.07,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  1.93,
+  2.6,
+  0.66
+ ],
+ "optik": {
+  "visier": [
+   [
+    0.404,
+    0.091,
+    0.0,
+    0.012,
+    0.0
+   ],
+   [
+    -0.022,
+    0.0885,
+    0.0125
+   ]
+  ]
+ },
+ "lang": [
+  -0.34,
+  0.56
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.2399999999999998,
+  3.6
+ ]
+}

@@ -1,0 +1,4 @@
+STAUWERK läuft mit Blender 5.3. Blender liegt unverändert in dieser App (Contents/Resources/Blender.app).
+Blender ist freie Software unter der GNU General Public License, Version 3. Die Lizenztexte liegen in
+Blender.app/Contents/Resources/text/license, der Quelltext ist auf https://www.blender.org/download/source/ erhältlich.
+Karte, Waffen, Figuren, Klänge und Spielcode sind eigens für STAUWERK gebaut.

@@ -1,0 +1,45 @@
+{
+ "key": "gaemse",
+ "name": "GAEMSE",
+ "art": "Kompaktgewehr, Magazin hinten",
+ "typ": "magazin",
+ "hub": 0.058,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  1.93,
+  2.6,
+  0.66
+ ],
+ "optik": {},
+ "lang": [
+  -0.32,
+  0.36
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.2399999999999998,
+  3.6
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "key": "mure",
+ "name": "MURE 200",
+ "art": "Leichtes Maschinengewehr",
+ "typ": "magazin",
+ "hub": 0.072,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  2.5476,
+  3.4320000000000004,
+  0.8712000000000001
+ ],
+ "optik": {
+  "visier": [
+   [
+    0.424,
+    0.074,
+    0.0,
+    0.02,
+    0.0
+   ]
+  ],
+  "rotpunkt": [
+   [
+    0.05,
+    0.112,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.355,
+  0.62
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  3.008,
+  4.766666666666667
+ ]
+}

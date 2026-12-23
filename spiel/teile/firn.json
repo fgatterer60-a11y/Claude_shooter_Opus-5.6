@@ -1,0 +1,62 @@
+{
+ "key": "firn",
+ "name": "FIRN .338",
+ "art": "Schweres Scharfschuetzengewehr",
+ "typ": "repetierer",
+ "hub": 0.085,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  0.74,
+  2.06,
+  3.01,
+  3.25,
+  3.4
+ ],
+ "optik": {
+  "fernrohr": [
+   [
+    0.04,
+    0.0865,
+    0.34,
+    0.03,
+    0.0172,
+    0.0225,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.365,
+  0.8
+ ],
+ "achse": 0.058,
+ "zyklus": [
+  2.34,
+  3.95
+ ],
+ "spannen": [
+  2.34,
+  4.4
+ ]
+}

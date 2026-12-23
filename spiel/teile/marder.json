@@ -1,0 +1,53 @@
+{
+ "key": "marder",
+ "name": "MARDER",
+ "art": "Maschinenpistole mit Vordergriff",
+ "typ": "magazin",
+ "hub": 0.046,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  1.93,
+  2.6,
+  0.66
+ ],
+ "optik": {
+  "rotpunkt": [
+   [
+    0.012,
+    0.0745,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.22,
+  0.2
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.2399999999999998,
+  3.6
+ ]
+}

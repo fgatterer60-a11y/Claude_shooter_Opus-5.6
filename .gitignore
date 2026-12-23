@@ -1,0 +1,9 @@
+# wird gebaut, zu gross fuer GitHub (Grenze 100 MB je Datei)
+/spiel.blend
+/fertig*/
+*.app/
+*.zip
+*.blend1
+*.blend2
+__pycache__/
+.DS_Store

@@ -1,0 +1,57 @@
+{
+ "key": "steinadler",
+ "name": "STEINADLER",
+ "art": "Leichtes Praezisionsgewehr",
+ "typ": "magazin",
+ "hub": 0.066,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "verschluss",
+   "verschluss"
+  ],
+  [
+   "magazin",
+   "magazin"
+  ],
+  [
+   "A",
+   "magazin"
+  ],
+  [
+   "B",
+   "magazin"
+  ]
+ ],
+ "stoss": [
+  1.93,
+  2.6,
+  0.66
+ ],
+ "optik": {
+  "fernrohr": [
+   [
+    0.045,
+    0.0825,
+    0.25,
+    0.023,
+    0.015,
+    0.0195,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.36,
+  0.69
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.2399999999999998,
+  3.6
+ ]
+}

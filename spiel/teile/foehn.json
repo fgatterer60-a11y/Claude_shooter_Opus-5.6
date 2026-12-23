@@ -1,0 +1,65 @@
+{
+ "key": "foehn",
+ "name": "FOEHN .357",
+ "art": "Revolver",
+ "typ": "revolver",
+ "hub": 0.0,
+ "teile": [
+  [
+   "koerper",
+   "koerper"
+  ],
+  [
+   "trommel",
+   "trommel"
+  ],
+  [
+   "patronen",
+   "patronen"
+  ],
+  [
+   "H",
+   "huelsen"
+  ],
+  [
+   "P",
+   "patronen"
+  ],
+  [
+   "LA",
+   "lader"
+  ]
+ ],
+ "stoss": [
+  0.68,
+  0.96,
+  1.8,
+  2.4
+ ],
+ "optik": {
+  "visier": [
+   [
+    -0.004,
+    0.064,
+    0.007
+   ],
+   [
+    0.17,
+    0.0645,
+    0.0,
+    0.009,
+    0.0
+   ]
+  ]
+ },
+ "lang": [
+  -0.095,
+  0.185
+ ],
+ "achse": 0.05,
+ "zyklus": null,
+ "spannen": [
+  2.24,
+  3.4
+ ]
+}
