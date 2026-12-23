@@ -6,7 +6,7 @@ class Punkt(C.Structure): _fields_=[('x',C.c_double),('y',C.c_double)]
 class Rechteck(C.Structure): _fields_=[('o',Punkt),('b',C.c_double),('h',C.c_double)]
 class Maus:
     def __init__(s):
-        s.da=False; s.an=False; s.mitte=s.ort_=s.vor=None
+        s.da=False; s.an=False; s.titel=lambda n: None; s.voll=lambda: True; s.mitte=s.ort_=s.vor=None
         if sys.platform!='darwin': return
         try:
             g=s.g=C.CDLL('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices'); f=s.f=C.CDLL('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
@@ -17,7 +17,11 @@ class Maus:
             o=C.CDLL('/usr/lib/libobjc.A.dylib'); o.objc_getClass.restype=C.c_void_p; o.objc_getClass.argtypes=[C.c_char_p]; o.sel_registerName.restype=C.c_void_p; o.sel_registerName.argtypes=[C.c_char_p]
             z=C.cast(o.objc_msgSend,C.c_void_p).value; art=lambda r,*t: C.CFUNCTYPE(r,C.c_void_p,C.c_void_p,*t)(z); sel=o.sel_registerName
             s.app=art(C.c_void_p)(o.objc_getClass(b'NSApplication'),sel(b'sharedApplication')); a=art(C.c_bool); v=art(None,C.c_bool)
-            s.vorn=lambda: a(s.app,sel(b'isActive')); s.hol=lambda: v(s.app,sel(b'activateIgnoringOtherApps:'),True); s.da=True
+            s.vorn=lambda: a(s.app,sel(b'isActive')); s.hol=lambda: v(s.app,sel(b'activateIgnoringOtherApps:'),True)
+            p=art(C.c_void_p); zahl=art(C.c_ulong); nr=art(C.c_void_p,C.c_ulong); tx=art(C.c_void_p,C.c_char_p); se=art(None,C.c_void_p); S_=o.objc_getClass(b'NSString')
+            def fenster(): w=p(s.app,sel(b'windows')); return [nr(w,sel(b'objectAtIndex:'),i) for i in range(zahl(w,sel(b'count')))]
+            s.titel=lambda n: [se(w,sel(b'setTitle:'),tx(S_,sel(b'stringWithUTF8String:'),n.encode())) for w in fenster()]
+            s.voll=lambda: any(zahl(w,sel(b'styleMask'))>>14&1 for w in fenster()); s.da=True
         except Exception as x: print('Maus: Ersatzweg',x)
     def ort(s): e=s.g.CGEventCreate(None); p=s.g.CGEventGetLocation(e); s.f.CFRelease(e); return p.x,p.y
     def setz(s,x,y): s.g.CGWarpMouseCursorPosition(Punkt(x,y)); s.g.CGAssociateMouseAndMouseCursorPosition(1)      # zweiter Aufruf hebt die Sperre nach dem Setzen auf

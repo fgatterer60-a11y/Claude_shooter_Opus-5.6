@@ -1,10 +1,10 @@
-"""STAUWERK Netz: UDP, der Host rechnet verbindlich. Gaeste sagen ihre eigene Bewegung voraus und gleichen sie ab.
+"""SPERRFEUER Netz: UDP, der Host rechnet verbindlich. Gaeste sagen ihre eigene Bewegung voraus und gleichen sie ab.
 Eigener Server ohne Fenster:  python3 spiel/netz.py --server [--port 47800] [--bots 3] [--stufe mittel] [--ziel 15]"""
 import socket,json,zlib,time,math,collections,secrets,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from kern import *; from karte import ZB
+from kern import *
 from bots import Bot,STUFEN,NAMEN
-PORT=47800; MARKE='STW5'; VERZUG=.1; MAX=12
+PORT=47800; MARKE='SPF1'; VERZUG=.1; MAX=12
 ZUST='x y z vx vy vz h boden luft sprungp ads sprintet rutsch rutsch_r duck_alt zieht letzte schuss_ab nachl will eingelegt wechsel weg streu mun res waffe vorige hp lebt abzug vormerk schuss_nr nachl_nr wechsel_nr schutz verletzt wieder taeter'.split()
 def packen(d): return zlib.compress(json.dumps(d,separators=(',',':')).encode(),4)
 def lesen(b):
@@ -30,7 +30,7 @@ def eigene_adresse():
 # ---- Code: Adresse, Port und Pruefziffern in wenigen Zeichen (192.168.x.y braucht nur fuenf)
 ABC='23456789ABCDEFGHJKLMNPQRSTUVWXYZ'                                          # ohne 0, 1, I und O
 ARTEN_=((0xC0A80000,16),(0x0A000000,24),(0xAC100000,20),(0,32))
-def _pruef(n,b): return zlib.crc32(f'STW{n}'.encode())&((1<<b)-1)
+def _pruef(n,b): return zlib.crc32(f'SPF{n}'.encode())&((1<<b)-1)
 def code_aus(adr,port=PORT):
     try: ip=int.from_bytes(socket.inet_aton(adr),'big')
     except OSError: return ''
@@ -74,7 +74,7 @@ class Host:
         while n in da: n=f'{basis[:11]} {i}'; i+=1
         s.bot_weg(t); g=Gast_(a,s.w.dazu(n,t)); s.g[a]=g; s.willkommen(g)
         for q in s.g.values(): q.liste=9
-    def willkommen(s,g): s.s.sendto(packen(dict(m=MARKE,a='da',nr=g.f.nr,team=g.f.team,tok=g.tok,ziel=s.w.ziel,ev=s.evn)),g.a)
+    def willkommen(s,g): s.s.sendto(packen(dict(m=MARKE,a='da',nr=g.f.nr,team=g.f.team,tok=g.tok,ziel=s.w.ziel,ka=s.w.karte,ev=s.evn)),g.a)
     def raus(s,a):
         g=s.g.pop(a,None)
         if g:
@@ -138,7 +138,7 @@ class Host:
         if not s.g: return
         P=[[f.nr,int(f.lebt)|int(f.boden)*2|int(f.sprintet)*4|int(f.rutsch>0)*8,r3(f.x),r3(f.y),r3(f.z),round(f.h,2),r3(f.yaw),round(f.pitch,2),round(f.vx,1),round(f.vy,1),f.waffe,round(f.ads,1),round(max(0,f.nachl),1),math.ceil(f.hp),f.kills,f.tode,round(f.wieder,1),f.pkt] for f in w.F.values()]; L=[[f.nr,f.name,f.team,int(f.bot)] for f in w.F.values()]
         for g in s.g.values():
-            g.liste+=1; d=dict(m=MARKE,a='bild',t=r3(w.zeit),q=g.seq,i={k:(round(v,4) if isinstance(v,float) else v) for k in ZUST if (v:=getattr(g.f,k,None)) is not None},p=P,k=hex(sum(1<<i for i in w.kaputt)),s=w.punkte,z=w.ziel,lb=int(s.lobby),e=[x for x in s.ev if x[0]>g.ack][:60])
+            g.liste+=1; d=dict(m=MARKE,a='bild',t=r3(w.zeit),q=g.seq,i={k:(round(v,4) if isinstance(v,float) else v) for k in ZUST if (v:=getattr(g.f,k,None)) is not None},p=P,k=hex(sum(1<<i for i in w.kaputt)),s=w.punkte,z=w.ziel,ka=w.karte,lb=int(s.lobby),e=[x for x in s.ev if x[0]>g.ack][:60])
             if g.liste>=10: g.liste=0; d['l']=L
             try: s.s.sendto(packen(d),g.a)
             except OSError: pass
@@ -167,7 +167,7 @@ class Gast:
             try:
                 if d['a']=='voll': s.grund='Dieses Spiel ist voll'
                 elif d['a']=='zu' and s.da: s.grund='Der Gastgeber hat das Spiel geschlossen'
-                elif d['a']=='da' and not s.da: s.da=True; s.tok=d['tok']; s.ack=d['ev']; s.w=Welt(d['ziel']); s.w.schein=True; s.ich=Figur(d['nr'],s.name,d['team']); s.w.F[d['nr']]=s.ich; erg='neu'
+                elif d['a']=='da' and not s.da: s.da=True; s.tok=d['tok']; s.ack=d['ev']; s.w=Welt(d['ziel'],karte=d['ka'] if d.get('ka') in KARTEN else VORGABE); s.w.schein=True; s.ich=Figur(d['nr'],s.name,d['team']); s.w.F[d['nr']]=s.ich; erg='neu'
                 elif d['a']=='bild' and s.da:
                     if s.puffer and d['t']<=s.puffer[-1]['t']: continue
                     dz=d['t']-jetzt; s.dz=dz if s.dz is None or abs(dz-s.dz)>.5 else s.dz+(dz-s.dz)*(.25 if dz>s.dz else .03); s.puffer.append(d); neu=d
@@ -178,7 +178,8 @@ class Gast:
                             if not(e[0]=='schuss' and e[1]==s.ich.nr): s.w.ereignisse.append(tuple(tuple(x) if isinstance(x,list) else x for x in e))
                             if e[0]=='ende': s.w.ende=1.
                             elif e[0]=='neu': s.w.ende=0.
-                    s.lobby=bool(d.get('lb')); q=int(d['k'],16); s.w.kaputt={i for i in range(len(ZB)) if q>>i&1}
+                    if d.get('ka') in KARTEN and d['ka']!=s.w.karte: s.w.karte=d['ka']; s.w.K=Karte.von(d['ka'])          # der Gastgeber hat die Karte gewechselt
+                    s.lobby=bool(d.get('lb')); q=int(d['k'],16); s.w.kaputt={i for i in range(len(s.w.K.ZB)) if q>>i&1}
                     if 'l' in d:
                         for nr,n,t,bo in d['l']:
                             f=s.w.F.get(nr)
@@ -244,8 +245,8 @@ class Sucher:
         return s.funde
     def zu(s): s.s.close()
 def server():
-    import argparse; p=argparse.ArgumentParser(); p.add_argument('--server',action='store_true'); p.add_argument('--port',type=int,default=PORT); p.add_argument('--bots',type=int,default=3); p.add_argument('--stufe',default='mittel',choices=list(STUFEN)); p.add_argument('--ziel',type=int,default=15); a=p.parse_args()
-    w=Welt(a.ziel); B=[]; h=Host(w,B,a.stufe,a.port,a.bots); [h.bot_dazu(i%2) for i in range(a.bots)]; print(f'STAUWERK-Server laeuft auf {eigene_adresse()}:{h.port} (UDP), Ende mit Strg+C',flush=True); t=time.monotonic()
+    import argparse; p=argparse.ArgumentParser(); p.add_argument('--server',action='store_true'); p.add_argument('--port',type=int,default=PORT); p.add_argument('--bots',type=int,default=3); p.add_argument('--stufe',default='mittel',choices=list(STUFEN)); p.add_argument('--karte',default=VORGABE,choices=list(KARTEN)); p.add_argument('--ziel',type=int,default=15); a=p.parse_args()
+    w=Welt(a.ziel,karte=a.karte); B=[]; h=Host(w,B,a.stufe,a.port,a.bots); [h.bot_dazu(i%2) for i in range(a.bots)]; print(f'SPERRFEUER-Server laeuft auf {eigene_adresse()}:{h.port} (UDP), Ende mit Strg+C',flush=True); t=time.monotonic()
     try:
         while True:
             h.empfangen()

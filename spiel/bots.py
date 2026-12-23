@@ -6,8 +6,8 @@ class Netz:
     """Wegpunkte im Meterraster auf allen begehbaren Flaechen; Kanten nur dort, wo man wirklich gehen kann"""
     def __init__(s,K):
         s.K=K; s.n={}; s.k={}; sp={}
-        for i in range(math.ceil(GR[0]),math.floor(GR[1])+1):
-            for j in range(math.ceil(GR[2]),math.floor(GR[3])+1):
+        for i in range(math.ceil(K.GR[0]),math.floor(K.GR[1])+1):
+            for j in range(math.ceil(K.GR[2]),math.floor(K.GR[3])+1):
                 x,y=i*ZE,j*ZE
                 for h in {0.}|{(k[6] if k[0]=='b' else k[5]) for k in K.nah(x,y)}:
                     if h>6 or K.nah(x,y) and (abs(K.boden(x,y,h+.02,.05)-h)>.01 or K.decke(x,y,h+.05)<h+1.85): continue
@@ -40,21 +40,23 @@ class Netz:
             z=h; X,Y,_=K.schieben(x,y,z+STUFE,z+1.75,.31)
             if math.hypot(X-x,Y-y)>.03: return False
         return abs(z-o[2])<.25
-    def nahe(s,x,y,z):
+    def nahe(s,x,y,z,team=None):
+        """naechster Wegpunkt; mit Team nur einer ausserhalb der fremden Startzone"""
+        if team is not None: x=min(x,s.K.zone-2) if team==0 else max(x,2-s.K.zone)
         i,j=round(x/ZE),round(y/ZE); b=None
         for r in(1,2,4):
             for a in range(i-r,i+r+1):
                 for c in range(j-r,j+r+1):
                     for h in(round(z*5),*range(round(z*5)-3,round(z*5)+4)):
                         p=s.n.get((a,c,h))
-                        if p:
+                        if p and (team is None or not s.K.fremd(team,p[0])):
                             d=(p[0]-x)**2+(p[1]-y)**2+4*(p[2]-z)**2
                             if b is None or d<b[0]: b=(d,(a,c,h))
             if b: return b[1]
-        return min(s.L,key=lambda q:math.dist(s.n[q],(x,y,z)))
-    def suche(s,a,b,meide=(),halt=0):
+        return min((q for q in s.L if team is None or not s.K.fremd(team,s.n[q][0])),key=lambda q:math.dist(s.n[q],(x,y,z)))
+    def suche(s,a,b,meide=(),halt=0,team=None):
         """A* in Haeppchen: liefert alle `halt` Knoten None, damit kein Bild stockt, am Ende die Punkte"""
-        A,B=s.nahe(*a),s.nahe(*b); zb=s.n[B]; auf=[(0,0,A)]; g={A:0}; v={}; k=0; zu=set(); teuer={s.nahe(*m) for m in meide}; anz=0
+        A,B=s.nahe(*a,team),s.nahe(*b,team); zb=s.n[B]; auf=[(0,0,A)]; g={A:0}; v={}; k=0; zu=set(); teuer={s.nahe(*m) for m in meide}; anz=0
         while auf:
             _,_,q=heapq.heappop(auf)
             if q==B: break
@@ -62,20 +64,25 @@ class Netz:
             zu.add(q); anz+=1
             if halt and anz%halt==0: yield None
             for r,w in s.k[q]:
+                if team is not None and s.K.fremd(team,s.n[r][0]): continue
                 c=g[q]+w+(2.5 if r in teuer else 0)
                 if c<g.get(r,1e9): g[r]=c; v[r]=q; k+=1; heapq.heappush(auf,(c+math.dist(s.n[r],zb)*1.15,k,r))
         else: yield []; return
         o=[s.n[B]]; q=B
         while q!=A: q=v[q]; o.append(s.n[q])
         yield o[::-1]
-    def weg(s,a,b,meide=()): return next(s.suche(a,b,meide))
+    def weg(s,a,b,meide=(),team=None): return next(s.suche(a,b,meide,0,team))
 def wrap(a): return (a+math.pi)%(2*math.pi)-math.pi
 STUFEN=dict(leicht=(1.0,4.6,1.9,.40,1),mittel=(.65,3.0,2.5,.55,1),schwer=(.38,1.7,4.6,.80,3))   # Reaktion s, Zielfehler Grad, Drehen rad/s, Schadensanteil, so viele schiessen gleichzeitig auf denselben Gegner
 NAMEN=[['Gletscher','Biber','Murmel','Dachs','Lawin','Arve','Enzian'],['Rost','Zunder','Schlacke','Funke','Kohle','Schmied','Esse']]
 class Bot:
-    NETZ=None
+    NETZE={}                                                                      # Wegenetz je Karte, einmal gerechnet
+    @classmethod
+    def netz(c,K): c.NETZE[K.id]=c.NETZE.get(K.id) or Netz(K); return c.NETZE[K.id]
+    @property
+    def NETZ(s): return s.netz(s.w.K)
     def __init__(s,welt,f,stufe='mittel'):
-        s.w,s.f=welt,f; Bot.NETZ=Bot.NETZ or Netz(welt.K); s.r=random.Random(f.nr*77); s.stufe(stufe); s.neu()
+        s.w,s.f=welt,f; s.r=random.Random(f.nr*77); s.stufe(stufe); s.neu()
     def stufe(s,k): s.reak,s.fehler,s.dreh,s.f.kraft,s.zugleich=STUFEN[k]
     def neu(s): s.weg=[]; s.such=None; s.ziel=None; s.gesehen={}; s.zuletzt=None; s.denk=s.r.random()*.1; s.seit=1; s.seitt=0; s.err=[0,0]; s.errt=0; s.steckt=0; s.alt=None; s.wunsch=s.r.choice([3,4,5,6,7,7,8,9,10,11,6,8]); s.yaw,s.pitch=s.f.yaw,0; s.feuerpause=0; s.salve=0; s.hocke=0; s.leben=s.f.tode; s.springen=0
     def sicht(s,g):
@@ -109,9 +116,9 @@ class Bot:
                 if s.ziel: z=(s.ziel.x,s.ziel.y,s.ziel.z)
                 elif s.zuletzt and s.r.random()<.8: z=s.zuletzt[0]; s.zuletzt=None
                 else:                                                                 # Streife: meist in die Naehe eines Gegners, sonst zu einem wichtigen Ort
-                    g=[g for g in w.F.values() if g.team!=f.team and g.lebt]; z=s.r.choice(PUNKTE)
+                    g=[g for g in w.F.values() if g.team!=f.team and g.lebt]; z=s.r.choice(w.K.m.punkte)
                     if g and s.r.random()<.6: g=s.r.choice(g); a=s.r.random()*6.283; z=(g.x+math.cos(a)*14,g.y+math.sin(a)*14,g.z)
-                s.such=N.suche((f.x,f.y,f.z),z,[(g.x,g.y,g.z) for g in w.F.values() if g is not f and g.team==f.team and g.lebt],160)
+                s.such=N.suche((f.x,f.y,f.z),z,[(g.x,g.y,g.z) for g in w.F.values() if g is not f and g.team==f.team and g.lebt],160,f.team)
             if len(s.weg)>2 and not s.such:                                       # Zickzack des Rasters abkuerzen
                 for i in(7,4,2):
                     if len(s.weg)>i and N.gerade((f.x,f.y,f.z),s.weg[i]): del s.weg[:i]; break
@@ -158,8 +165,8 @@ class Bot:
         if f.mun[f.waffe]+f.res[f.waffe]<=0: s.wunsch=s.r.randrange(12); e.waffe=s.wunsch
         return e
     def deckung(s,g):
-        f,N=s.f,s.NETZ; a=(g.x,g.y,g.z+g.h-.14); i,j=round(f.x),round(f.y); c=[q for a_ in range(-7,8) for b_ in range(-7,8) if (q:=(i+a_,j+b_,round(f.z*5))) in N.n]; s.r.shuffle(c); c=c[:40]; c.sort(key=lambda q:math.dist(N.n[q],(f.x,f.y,f.z)))
+        f,N=s.f,s.NETZ; a=(g.x,g.y,g.z+g.h-.14); i,j=round(f.x),round(f.y); c=[q for a_ in range(-7,8) for b_ in range(-7,8) if (q:=(i+a_,j+b_,round(f.z*5))) in N.n and not s.w.K.fremd(f.team,i+a_)]; s.r.shuffle(c); c=c[:40]; c.sort(key=lambda q:math.dist(N.n[q],(f.x,f.y,f.z)))
         for q in c[:14]:
             p=N.n[q]
-            if not s.w.K.frei(a,(p[0],p[1],p[2]+1.3)): return N.weg((f.x,f.y,f.z),p)[1:]
+            if not s.w.K.frei(a,(p[0],p[1],p[2]+1.3)): return N.weg((f.x,f.y,f.z),p,(),f.team)[1:]
         return []

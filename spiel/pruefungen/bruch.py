@@ -5,12 +5,12 @@ def alle_(en):
 def ablauf():
     for b in G.bots: b.schritt=lambda dt: Ein(); b.f.schutz=9e9
     tipp('RET'); yield .4; f=G.ich; f.schutz=9e9; G.ich.waffe=7
-    from karte import ZB
+    ZB=G.w.K.m.ZB
     n={}
     for i,z in enumerate(ZB): n.setdefault(z[0],[]).append(i)
     print('Arten',{k:len(v) for k,v in n.items()})
     F_=dict(laterne=0,birne=0,roehre=0,scheibe=0,lkwfront=0,lkwseite=0,flasche0=0,topf=0,loescher=0,monitor=0,baulampe=0)
-    for a in F_:
+    for a in [q for q in F_ if q in n]:
         for i in n[a]:
             z=ZB[i]; ok=False; hz=z[3]+(z[5][2] if a in FUSS else 0)
             for w in range(24):

@@ -4,7 +4,7 @@ from kern import WN
 for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
 S=bpy.context.scene; S.name='Spiel'
 def coll(n): c=bpy.data.collections.new(n); S.collection.children.link(c); return c
-KA,VM,VO,FI,FX=[coll(n) for n in('Karte','Haende','Vorlagen','Figuren','Effekte')]
+KA,VM,VO,FI,FX=[coll(n) for n in('Karte.talsperre','Haende','Vorlagen','Figuren','Effekte')]
 def hol(p,c):
     with bpy.data.libraries.load(p,link=False) as (a,b): b.objects=list(a.objects)
     for o in b.objects: c.objects.link(o)
@@ -13,8 +13,19 @@ hol(f'{D0}/teile/aussen.blend',KA)
 # ---- Felsen: grobe Fassung aus dem grossen Netz nehmen, feine einsetzen (fels_bauen.py)
 import fels
 d_=bpy.data.objects['Aussen_Dinge'].data; w_=[int(i) for k in fels.flaechen(d_) for i in k]; bm=bmesh.new(); bm.from_mesh(d_); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[bm.faces[i] for i in w_],context='FACES'); bm.to_mesh(d_); bm.free(); hol(f'{D0}/teile/fels.blend',KA)
+# ---- alle weiteren Karten, jede in ihrer eigenen Sammlung
+from karten import KARTEN
+KAS={'talsperre':KA}
+NUR=os.environ.get('NUR','').split(',') if os.environ.get('NUR') else list(KARTEN)      # NUR=sand ZIEL=/pfad/probe.blend: Probeszene mit einem Teil der Karten
+for id in KARTEN:
+    if id=='talsperre' or id not in NUR: continue
+    KAS[id]=coll('Karte.'+id)
+    fern=f'{D0}/teile/karte_{id}_fern.blend'                              # grosse Karten liegen in zwei Dateien (GitHub-Grenze)
+    for o in hol(f'{D0}/teile/karte_{id}.blend',KAS[id])+(hol(fern,KAS[id]) if os.path.exists(fern) else []): o.name=f'{id}.{o.name.split(".")[0]}'
+    with bpy.data.libraries.load(f'{D0}/teile/karte_{id}.blend',link=False) as (a,b): b.worlds=['Himmel']
+    b.worlds[0].name='Himmel.'+id; b.worlds[0].use_fake_user=True
 with bpy.data.libraries.load(f'{D0}/teile/aussen.blend',link=False) as (a,b): b.worlds=['Himmel']
-HIMMEL=b.worlds[0]
+HIMMEL=b.worlds[0]; HIMMEL.name='Himmel.talsperre'; HIMMEL.use_fake_user=True
 # ---- gebackenes Eckenlicht glaetten: Ecken am selben Punkt mit aehnlicher Flaechenrichtung mitteln; Scheiben neu faerben
 import numpy as np
 def glaetten(o,runden=2):
@@ -29,7 +40,7 @@ def glaetten(o,runden=2):
             c[r]=C; M=np.stack([np.bincount(f,c[:,i],nf) for i in range(3)],1)/lt[:,None]; q=np.clip(.35-fl[f]*1.2,0,.35)[:,None]; c=c*(1-q)+M[f]*q; C=c[r]
     c[r]=C; print('GLATT',o.name,nl,'Ecken')
     A.data.foreach_set('color',np.concatenate([c,np.ones((nl,1))],1).astype(np.float32).ravel()); me.update()
-for o in KA.objects:
+for o in [o for c in KAS.values() for o in c.objects]:
     if o.type=='MESH' and any(a.domain=='CORNER' for a in o.data.color_attributes): glaetten(o)
 def leer(n,c,pa=None): o=bpy.data.objects.new(n,None); o.empty_display_size=.01; c.objects.link(o); o.parent=pa; o.rotation_mode='QUATERNION'; return o
 kam=leer('VM_Kamera',VM); wur=leer('VM',VM,kam)
@@ -68,16 +79,15 @@ TEILE=['rumpf','huefte','kopf','oarm.L','oarm.R','uarm.L','uarm.R','hand.L','han
 for i in range(12):
     for t in TEILE+['waffe']: o=bpy.data.objects.new(f'P{i}.{t}',bpy.data.meshes['welt.warte'] if t=='waffe' else (bpy.data.meshes.get('F0.'+t) or bpy.data.meshes['F0.'+t.split('.')[0]])); FI.objects.link(o); o.rotation_mode='QUATERNION'; o.location=(0,0,-900)
 # ================= Zerbrechliches =================
-from karte import ZB
-BRU=coll('Bruch')
 for o in hol(f'{D0}/teile/bruch.blend',FI): o.data.name=o.name; o.data.use_fake_user=True; bpy.data.objects.remove(o,do_unlink=True)
-for art in dict.fromkeys(z[0] for z in ZB):                              # je Art zwei Netze, alle heilen und alle kaputten; das Spiel blendet Stuecke ein und aus
+for KID,ZB,BRU in [(m.id,m.ZB,coll('Bruch.'+m.id)) for m in KARTEN.values()]:
+  for art in dict.fromkeys(z[0] for z in ZB):                              # je Art zwei Netze, alle heilen und alle kaputten; das Spiel blendet Stuecke ein und aus
     for en in('','.x'):
         g=bmesh.new()
         for z in ZB:
             if z[0]!=art: continue
             q=bpy.data.meshes[art+en].copy(); q.transform(Matrix.Translation(z[1:4])@Matrix.Rotation(z[4],4,'Z')@Matrix.Diagonal((*z[7],1))); (q.flip_normals() if z[7][0]<0 else None); g.from_mesh(q); bpy.data.meshes.remove(q)
-        me=bpy.data.meshes.new('Z.'+art+en); g.to_mesh(me); g.free(); [me.materials.append(m_) for m_ in bpy.data.meshes[art+en].materials]; o=bpy.data.objects.new('Z.'+art+en,me); BRU.objects.link(o)
+        me=bpy.data.meshes.new(f'Z.{KID}.{art}{en}'); g.to_mesh(me); g.free(); [me.materials.append(m_) for m_ in bpy.data.meshes[art+en].materials]; o=bpy.data.objects.new(f'Z.{KID}.{art}{en}',me); BRU.objects.link(o)
 # ================= Fahnen: simulierter Stoff, das Spiel spielt die Bewegung ab =================
 import numpy as np
 with bpy.data.libraries.load(f'{D0}/teile/stoff.blend',link=False) as (a,b): b.meshes=['Fahne']
@@ -86,7 +96,7 @@ def fahnenmat(n,grund,zeichen):
     d=np.hypot(x-1.05,y-.625); streifen=(y<.16)|(y>1.09); ring=(d<.36)&(d>.29); balken=(d<.29)&(np.abs(((x-1.05)*zeichen+(y-.625)))%.2<.09); c[streifen|ring|balken,:3]=(.78,.75,.66)
     im=bpy.data.images.new(n,B_,H_); im.pixels.foreach_set(np.power(np.clip(c,0,1),1).ravel()); im.pack(); m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; q=next(i for i in t.nodes if i.type=='BSDF_PRINCIPLED'); q.inputs['Roughness'].default_value=.85; i=t.nodes.new('ShaderNodeTexImage'); i.image=im; t.links.new(i.outputs[0],q.inputs['Base Color']); return m
 for i,(c,z) in enumerate((((.05,.33,.37),1),((.62,.24,.07),-1))):
-    me=b.meshes[0].copy(); me.name=f'Fahne{i}'; me.materials.clear(); me.materials.append(fahnenmat(f'Fahne{i}',c,z)); o=bpy.data.objects.new(f'Fahne{i}',me); KA.objects.link(o); o.location=((-38.0,38.0)[i]+.03,12.93,8.28)
+    me=b.meshes[0].copy(); me.name=f'Fahne{i}'; me.materials.clear(); me.materials.append(fahnenmat(f'Fahne{i}',c,z)); o=bpy.data.objects.new(f'Fahne{i}',me); S.collection.objects.link(o); o.location=KARTEN['talsperre'].fahnen[i]
 # ================= Effekte =================
 def fx(n,me,k):
     for i in range(k): o=bpy.data.objects.new(f'{n}{i}',me); FX.objects.link(o); o.rotation_mode='QUATERNION'; o.location=(0,0,-900)
@@ -121,10 +131,11 @@ S.render.engine='BLENDER_EEVEE'; ev=S.eevee
 for a,v in dict(taa_samples=1,use_raytracing=False,use_shadows=False,use_volumetric_shadows=False,use_shadow_jitter_viewport=False,use_overscan=False).items():
     try: setattr(ev,a,v)
     except Exception as x: print('EEVEE',a,x)
+for id,c in KAS.items(): c.hide_viewport=bpy.data.collections['Bruch.'+id].hide_viewport=id!='talsperre'
 S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.45
 S.tool_settings.use_keyframe_insert_auto=False; bpy.context.preferences.filepaths.save_version=0
 for i in bpy.data.images:
     if i.source=='FILE' and not i.packed_file: i.pack()
 for _ in range(3): bpy.data.orphans_purge(do_local_ids=True,do_recursive=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.dirname(D0)+'/spiel.blend',compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.environ['ZIEL'] if os.environ.get('NUR') else os.path.dirname(D0)+'/spiel.blend',compress=True)
 print('SZENE',len(bpy.data.objects),'Objekte',len(bpy.data.meshes),'Netze',round(os.path.getsize(bpy.data.filepath)/1e6),'MB',[(m.name,len(m.polygons)) for m in bpy.data.meshes if m.name.startswith(('Aussen','Boden'))])

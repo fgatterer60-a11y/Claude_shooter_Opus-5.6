@@ -1,17 +1,24 @@
-"""STAUWERK Spielkern: Karte, Bewegung, Waffen, Treffer. Kein Blender noetig, nur numpy. Meter, Sekunden; Blick 0 = +X, positiv nach links/oben."""
+"""SPERRFEUER Spielkern: Karte, Bewegung, Waffen, Treffer. Kein Blender noetig, nur numpy. Meter, Sekunden; Blick 0 = +X, positiv nach links/oben."""
 import math,random
 import numpy as np
 TAKT=1/60; RAD=.30; STAND,HOCKE=1.80,1.22; AUGE=.13; STUFE=.42; G=13.5
 # ================= Karte =================
-from karte import K as KOERPER,GR,SPAWN,PUNKTE,ZB,FUSS
+from karten import KARTEN,VORGABE,FUSS
 class Karte:
-    def __init__(s):
-        s.K=KOERPER; s.B=np.array([k[1:7] for k in s.K if k[0]=='b' and len(k)==7],float); s.Z=np.array([k[1:] for k in s.K if k[0]=='z'],float); s.gitter={}
+    """Kollision einer Karte. Unveraenderlich, darum je Karte nur einmal: Karte.von(id)"""
+    FERTIG={}
+    @classmethod
+    def von(c,id): c.FERTIG[id]=c.FERTIG.get(id) or c(id); return c.FERTIG[id]
+    def __init__(s,id=VORGABE):
+        s.m=KARTEN[id]; s.id=id; ZB=s.ZB=s.m.ZB; s.GR=s.m.gr; s.zone=s.m.zone; s.K=s.m.K; s.B=np.array([k[1:7] for k in s.K if k[0]=='b' and len(k)==7],float); s.Z=np.array([k[1:] for k in s.K if k[0]=='z'],float); s.gitter={}
         s.zo=np.array([(z[1],z[2],z[3]+(z[5][2] if z[0] in FUSS else 0)) for z in ZB],float); s.zc=np.array([(math.cos(z[4]),math.sin(z[4])) for z in ZB]); s.zg=np.array([z[5] for z in ZB],float); s.zt=np.array([z[6] for z in ZB]); s.glas=[(i,z) for i,z in enumerate(ZB) if z[0]=='scheibe']
         for k in s.K:
             x0,x1,y0,y1=(k[1],k[2],k[3],k[4]) if k[0]=='b' else (k[1]-k[3],k[1]+k[3],k[2]-k[3],k[2]+k[3])
             for i in range(math.floor(x0-.9),math.floor(x1+.9)+1):
                 for j in range(math.floor(y0-.9),math.floor(y1+.9)+1): s.gitter.setdefault((i,j),[]).append(k)
+    def fremd(s,team,x):
+        """liegt x in der geschuetzten Startzone des anderen Teams?"""
+        return (x if team==0 else -x)>s.zone-RAD
     def nah(s,x,y): return s.gitter.get((math.floor(x),math.floor(y)),())
     def boden(s,x,y,z,r=.20):
         """hoechste Standflaeche bis Hoehe z"""
@@ -51,7 +58,7 @@ class Karte:
                     if k[4]>=z1 or k[5]<=z0: continue
                     dx,dy=x-k[1],y-k[2]; d=math.hypot(dx,dy); R=k[3]+r
                     if d<R: d=d or 1e-6; x,y=k[1]+dx/d*R,k[2]+dy/d*R; kon=(k[5],-dx/d,-dy/d); bew=True
-            x=min(max(x,GR[0]),GR[1]); y=min(max(y,GR[2]),GR[3])
+            x=min(max(x,s.GR[0]),s.GR[1]); y=min(max(y,s.GR[2]),s.GR[3])
             if not bew: break
         return x,y,kon
     def strahl(s,o,d,weit=160.):
@@ -59,7 +66,7 @@ class Karte:
         t=weit; n=(0,0,0); d=[q if abs(q)>1e-9 else 1e-9 for q in d]            # ohne Treffer: Normale 0 (Himmel, Wasser)
         if d[2]<0:
             q=-o[2]/d[2]
-            if 0<=q<t and abs(o[0]+q*d[0])<61 and abs(o[1]+q*d[1])<36.5: t=q; n=(0,0,1)
+            if 0<=q<t and abs(o[0]+q*d[0])<s.m.rand[0] and abs(o[1]+q*d[1])<s.m.rand[1]: t=q; n=(0,0,1)
         O=np.array(o); I=1/np.array(d); lo=(s.B[:,0::2]-O)*I; hi=(s.B[:,1::2]-O)*I; e=np.minimum(lo,hi); tn=e.max(1); tf=np.maximum(lo,hi).min(1); m=(tn<=tf)&(tn>1e-4)&(tn<t)
         if m.any(): i=int(np.argmin(np.where(m,tn,1e9))); t=float(tn[i]); a=int(np.argmax(e[i])); n=tuple((-math.copysign(1,d[a]) if j==a else 0) for j in range(3))
         A=d[0]**2+d[1]**2; Z=s.Z; fx,fy=o[0]-Z[:,0],o[1]-Z[:,1]; b=fx*d[0]+fy*d[1]; D=b*b-A*(fx*fx+fy*fy-Z[:,2]**2)
@@ -101,7 +108,7 @@ class Ein:
     def __init__(s,vor=0.,seit=0.,bits=0,yaw=0.,pitch=0.,waffe=-1): s.vor,s.seit,s.bits,s.yaw,s.pitch,s.waffe=vor,seit,bits,yaw,pitch,waffe
 class Figur:
     def __init__(s,nr,name,team,bot=False):
-        s.nr,s.name,s.team,s.bot=nr,name,team,bot; s.kills=s.tode=s.pkt=0; s.kraft=1.; s.von=None; s.helfer={}; s.schuss_nr=s.nachl_nr=s.wechsel_nr=0; s.hp=0; s.lebt=False; s.wieder=0.; s.taeter=None; s.x=s.y=s.z=0.; s.waffe=7; s.vorige=0; s.yaw=s.pitch=0.; s.h=STAND; s.grund()
+        s.nr,s.name,s.team,s.bot=nr,name,team,bot; s.kills=s.tode=s.pkt=0; s.kraft=1.; s.sperre=0.; s.von=None; s.helfer={}; s.schuss_nr=s.nachl_nr=s.wechsel_nr=0; s.hp=0; s.lebt=False; s.wieder=0.; s.taeter=None; s.x=s.y=s.z=0.; s.waffe=7; s.vorige=0; s.yaw=s.pitch=0.; s.h=STAND; s.grund()
     def grund(s):
         s.vx=s.vy=s.vz=0.; s.boden=True; s.luft=0.; s.sprungp=0.; s.h=STAND; s.ads=0.; s.sprintet=False; s.rutsch=0.; s.rutsch_r=(1,0); s.duck_alt=False; s.zieht=None; s.letzte=0; s.schuss_ab=0.; s.nachl=0.; s.will=0.; s.nachl_t=0.; s.eingelegt=True; s.wechsel=0.; s.streu=0.; s.verletzt=-99.; s.landung=0.; s.mun=[W[k]['mag'] for k in WN]; s.res=[W[k]['res'] for k in WN]; s.schutz=0.
     @property
@@ -133,14 +140,16 @@ def bewegen(K,f,e,dt):
         k=2.6*dt; f.vx+=(wx*max(tempo,4)-f.vx)*k; f.vy+=(wy*max(tempo,4)-f.vy)*k
     f.sprungp=.12 if b&SPRUNG and not f.letzte&SPRUNG else max(0,f.sprungp-dt); f.luft=0 if f.boden else f.luft+dt
     if f.sprungp>0 and f.luft<.11 and f.vz<=.1: f.vz=4.9; f.boden=False; f.sprungp=0; f.luft=1; f.rutsch=0
-    st=STUFE if f.boden else .22; ox,oy=f.x,f.y; f.x+=f.vx*dt; f.y+=f.vy*dt; f.x,f.y,kon=K.schieben(f.x,f.y,f.z+st,f.z+f.h)
+    st=STUFE if f.boden else .22; ox,oy=f.x,f.y; f.x+=f.vx*dt; f.y+=f.vy*dt; f.x,f.y,kon=K.schieben(f.x,f.y,f.z+st,f.z+f.h); f.sperre=max(0,f.sperre-dt)
+    if K.fremd(f.team,f.x):                                              # fremde Startzone: hier kommt niemand hinein
+        v=1 if f.team==0 else -1; f.x=v*(K.zone-RAD); f.vx=min(0,f.vx*v)*v; f.sperre=1.5
     if kon and dt>0:
         n=f.vx*kon[1]+f.vy*kon[2]
         if n>0: f.vx-=kon[1]*n; f.vy-=kon[2]*n
         hoch=kon[0]-f.z
         if b&SPRUNG and .3<hoch<1.55 and not f.boden and wx*kon[1]+wy*kon[2]>.35 and f.nachl<=0:
             tx,ty=f.x+kon[1]*.52,f.y+kon[2]*.52; zz=K.boden(tx,ty,kon[0]+.05); hh=zz if zz>kon[0]-.3 else kon[0]
-            if K.decke(tx,ty,kon[0]+.02)>kon[0]+HOCKE and GR[0]<tx<GR[1] and GR[2]<ty<GR[3]: f.zieht=[0,f.x,f.y,f.z,tx,ty,hh,kon[1],kon[2]]; f.letzte=b; return
+            if K.decke(tx,ty,kon[0]+.02)>kon[0]+HOCKE and K.GR[0]<tx<K.GR[1] and K.GR[2]<ty<K.GR[3] and not K.fremd(f.team,tx): f.zieht=[0,f.x,f.y,f.z,tx,ty,hh,kon[1],kon[2]]; f.letzte=b; return
     if f.vz>0 and K.decke(f.x,f.y,f.z+f.h-.1)<f.z+f.h+f.vz*dt: f.vz=0
     f.vz-=G*dt; h=K.boden(f.x,f.y,f.z+(st if f.boden else .06))
     nz=f.z+f.vz*dt
@@ -171,13 +180,17 @@ def handhaben(f,e,dt,zeit):
     return False
 TEAMS=('WARDEN','ROTLAUF')
 class Welt:
-    def __init__(s,ziel=15,saat=None): s.K=Karte(); s.F={}; s.zeit=0.; s.punkte=[0,0]; s.ziel=ziel; s.ende=0.; s.ereignisse=[]; s.rng=random.Random(saat); s.eigenbeschuss=False; s.schein=False; s.kaputt=set(); s.feuer={}; s.vor_schuss=s.nach_schuss=None      # schein: beim Gast nur zeigen, der Host entscheidet
+    def __init__(s,ziel=15,saat=None,karte=VORGABE): s.karte=karte; s.K=Karte.von(karte); s.F={}; s.zeit=0.; s.punkte=[0,0]; s.ziel=ziel; s.ende=0.; s.ereignisse=[]; s.rng=random.Random(saat); s.eigenbeschuss=False; s.schein=False; s.kaputt=set(); s.feuer={}; s.vor_schuss=s.nach_schuss=None      # schein: beim Gast nur zeigen, der Host entscheidet
+    def wechsle(s,id):
+        """andere Karte, dieselben Spieler: alle fangen an ihren Startplaetzen neu an"""
+        s.karte=id; s.K=Karte.von(id); s.kaputt=set(); s.feuer={}
+        for f in s.F.values(): f.lebt=False; f.wieder=0
     def dazu(s,name,team=None,bot=False,nr=None):
         nr=nr if nr is not None else (max(s.F)+1 if s.F else 1); team=team if team is not None else (0 if sum(f.team==0 for f in s.F.values())<=sum(f.team==1 for f in s.F.values()) else 1); f=Figur(nr,name,team,bot); s.F[nr]=f; s.einsetzen(f); return f
     def einsetzen(s,f):
         geg=[g for g in s.F.values() if g.lebt and g.team!=f.team]; alle=[g for g in s.F.values() if g.lebt and g is not f]
         def wert(p): return min([math.dist(p,(g.x,g.y,g.z)) for g in geg] or [20])*.25-3*sum(math.dist(p,(g.x,g.y,g.z))<1.2 for g in alle)+s.rng.random()*3
-        p=max(SPAWN[f.team],key=wert); f.grund(); f.x,f.y,f.z=p; f.yaw=0. if f.team==0 else math.pi; f.pitch=0.; f.hp=f.hpmax; f.lebt=True; f.schutz=1.5
+        p=max(s.K.m.spawn[f.team],key=wert); f.grund(); f.x,f.y,f.z=p; f.yaw=0. if f.team==0 else math.pi; f.pitch=0.; f.hp=f.hpmax; f.lebt=True; f.schutz=1.5
     def treffer(s,f,o,d,weit):
         """naechste getroffene Figur: (Weg, Figur, Zone)"""
         best=(weit,None,'')

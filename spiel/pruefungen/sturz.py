@@ -2,13 +2,13 @@ import sys,os,time,math,random
 sys.path.insert(0,os.path.abspath('spiel')); sys.argv=['x']
 import bpy; from mathutils import Vector
 from kern import *; from ansicht import *; import sturz
-random.seed(4); w=Welt(20); K=w.K; aus=os.environ['SHOTS']
+random.seed(4); w=Welt(20,karte=os.environ.get('KARTE','talsperre')); K=w.K; aus=os.environ['SHOTS']
 def leb(x,y,yaw,v,wa=7,h=None,z=5.):
     f=Figur(5,'t',0); f.lebt=True; f.x,f.y=x,y; f.z=K.boden(x,y,z); f.yaw=yaw; f.vx,f.vy=v; f.waffe=wa; f.boden=True; f.h=h or STAND; return f
 # 1. viele Stuerze: nichts explodiert, nichts versinkt, Glieder bleiben ganz
 p=Puppe(0); p.K=K; tief=0; dehn=0; zeit=[]; raus=0; hoch=0
 for n in range(120):
-    s=random.choice(SPAWN[n%2]); x,y=s[0]+random.uniform(-6,6),s[1]+random.uniform(-6,6); f=leb(x,y,random.random()*6.28,(random.uniform(-6,6),random.uniform(-6,6)),n%12)
+    s=random.choice(__import__('karte').M.spawn[n%2]); x,y=s[0]+random.uniform(-6,6),s[1]+random.uniform(-6,6); f=leb(x,y,random.random()*6.28,(random.uniform(-6,6),random.uniform(-6,6)),n%12)
     f.x,f.y,_=K.schieben(f.x,f.y,f.z+.3,f.z+1.8); f.z=K.boden(f.x,f.y,f.z+.3)
     for _ in range(20): p.bild(1/60,f)
     a=random.random()*6.28; p.stoss((math.cos(a),math.sin(a),.1),random.uniform(1.8,4.7),n%3==0); f.lebt=False

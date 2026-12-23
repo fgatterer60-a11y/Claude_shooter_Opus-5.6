@@ -1,7 +1,7 @@
 """Alles Sichtbare und Hoerbare: Haende und Waffe, Figuren, Effekte, Klang."""
 import bpy,math,json,os,random,time,numpy as np
 from mathutils import Matrix,Vector,Quaternion,Euler
-from kern import *; from karte import ZB,FUSS; from sturz import Sturz
+from kern import *; from sturz import Sturz
 D0=os.path.dirname(os.path.abspath(__file__)); D=math.radians; T=Matrix.Translation; O=bpy.data.objects; WEG=Vector((0,0,-900))
 KNO=['unterarm','hand']+[f'{f}{j}' for f in('zeige','mittel','ring','klein','daumen') for j in(1,2,3)]
 def eul(x=0,y=0,z=0,rx=0,ry=0,rz=0): return T((x,y,z))@Matrix.Rotation(D(rz),4,'Z')@Matrix.Rotation(D(ry),4,'Y')@Matrix.Rotation(D(rx),4,'X')
@@ -220,10 +220,22 @@ class Puppe:
 # ================= Effekte =================
 class Effekte:
     def __init__(s):
-        s.P={n:[o for o in bpy.data.collections['Effekte'].objects if o.name.startswith(n) and not o.name.startswith('VM')] for n in('Loch','Funke','Spur','Blitz','HuelseA','HuelseB','HuelseC','SplitK','SplitG','SplitB','SplitT','Wolke')}; s.i=dict.fromkeys(s.P,0); s.L=[]; s.H=[]; s.W=[]; s.kap=set(); s.blick=Quaternion(); s.Z={}
+        s.P={n:[o for o in bpy.data.collections['Effekte'].objects if o.name.startswith(n) and not o.name.startswith('VM')] for n in('Loch','Funke','Spur','Blitz','HuelseA','HuelseB','HuelseC','SplitK','SplitG','SplitB','SplitT','Wolke')}; s.i=dict.fromkeys(s.P,0); s.L=[]; s.H=[]; s.W=[]; s.kap=set(); s.blick=Quaternion(); s.karte=None
+    def karte_zeigen(s,m,fahnen=()):
+        """eine Karte ein- und alle anderen ausblenden, dazu Himmel, Sonne, Fahnen und Zerbrechliches"""
+        for id in KARTEN:
+            for n in('Karte.','Bruch.'):
+                c=bpy.data.collections.get(n+id)
+                if c:
+                    c.hide_viewport=id!=m.id
+                    if id==s.karte!=m.id: [i.gl_free() for o in c.objects for q in o.material_slots if q.material and q.material.node_tree for k in q.material.node_tree.nodes if k.type=='TEX_IMAGE' and (i:=k.image)]          # Grafikspeicher der alten Karte freigeben
+        s.karte=m.id; bpy.context.scene.world=bpy.data.worlds['Himmel.'+m.id]; so=O['Sonne']; so.rotation_euler=Vector(m.sonne).to_track_quat('-Z','Y').to_euler(); so.data.color=m.farbe; so.data.energy=m.licht[0]
+        for i in(0,1):
+            if o:=O.get(f'Fahne{i}'): o.location=m.fahnen[i] if m.fahnen else WEG
+        ZB=s.ZB=m.ZB; s.Z={}; s.kap=set()
         for art in dict.fromkeys(z[0] for z in ZB):
             nr=[i for i,z in enumerate(ZB) if z[0]==art]; s.Z[art]=(nr,[])
-            for en in('','.x'): me=bpy.data.objects['Z.'+art+en].data; a=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',a); s.Z[art][1].append((me,a.reshape(len(nr),-1,3)))
+            for en in('','.x'): me=bpy.data.objects[f'Z.{m.id}.{art}{en}'].data; a=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',a); s.Z[art][1].append((me,a.reshape(len(nr),-1,3)))
         s.stuecke(set(s.Z))
     def stuecke(s,arten):
         for art in arten:
@@ -236,10 +248,10 @@ class Effekte:
     def abgleich(s,kaputt,K,klang,ohr):
         """was der Spielstand als zerbrochen fuehrt, auch zeigen"""
         neu=kaputt-s.kap
-        a={ZB[i][0] for i in neu^(s.kap-kaputt)}; s.kap=set(kaputt); s.stuecke(a)
+        a={s.ZB[i][0] for i in neu^(s.kap-kaputt)}; s.kap=set(kaputt); s.stuecke(a)
         if len(neu)<9: [s.zerspringen(i,K,klang,ohr) for i in neu]                # wer spaet dazukommt, sieht nur das Ergebnis
     def zerspringen(s,i,K,klang,ohr):
-        art,x,y,z,gier,g,_,_=ZB[i]; u=random.uniform; c,q=math.cos(gier),math.sin(gier); fuss=g[2] if art in FUSS else 0; M=Vector((x,y,z+fuss)); w=(ohr-M).length
+        art,x,y,z,gier,g,_,_=s.ZB[i]; u=random.uniform; c,q=math.cos(gier),math.sin(gier); fuss=g[2] if art in FUSS else 0; M=Vector((x,y,z+fuss)); w=(ohr-M).length
         n,sorte=dict(scheibe=(int(min(20,5+15*g[0]*g[2])),'SplitK'),lkwfront=(14,'SplitK'),lkwseite=(11,'SplitK'),flasche0=(6,'SplitG'),flasche1=(6,'SplitB'),topf=(9,'SplitT'),loescher=(0,'SplitK')).get(art,(7,'SplitK')); r=1.6 if art in('scheibe','lkwfront') else 1.
         for _ in range(n):
             o=s.P[sorte][s.i[sorte]%len(s.P[sorte])]; s.i[sorte]+=1; s.H=[h for h in s.H if h[0] is not o]; a,b,d=u(-1,1)*g[0],u(-1,1)*g[1],u(-1,1)*g[2]; p=M+Vector((a*c-b*q,a*q+b*c,d)); o.scale=(u(.6,1.6)*r,)*3; t,_n=K.strahl(tuple(p),(0,0,-1)); s.H.append([o,p,Vector((u(-1.3,1.3),u(-1.3,1.3),u(-.4,1.5))),Quaternion((u(-1,1),u(-1,1),u(-1,1),1)).normalized(),Vector((u(-1,1),u(-1,1),u(-.3,.3))).normalized(),u(5,16),p.z-t+.006,7.,0,None])

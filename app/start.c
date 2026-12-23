@@ -1,6 +1,6 @@
-/* STAUWERK: startet den Spielkern (Blender) neben sich in derselben App,
-   damit macOS nur eine App sieht: Name, Symbol und Fokus gehoeren STAUWERK.
-   Einstellungen liegen in ~/Library/Application Support/STAUWERK */
+/* SPERRFEUER: startet den Spielkern (Blender) neben sich in derselben App,
+   damit macOS nur eine App sieht: Name, Symbol und Fokus gehoeren SPERRFEUER.
+   Einstellungen liegen in ~/Library/Application Support/SPERRFEUER */
 #include <mach-o/dyld.h>
 #include <libgen.h>
 #include <limits.h>
@@ -17,12 +17,12 @@ int main(int n, char **a) {
     int sim = 0, i, k = 0;
     if (_NSGetExecutablePath(roh, &g) || !realpath(roh, voll)) return 1;
     snprintf(r, sizeof r, "%s/../Resources", dirname(voll));
-    snprintf(b, sizeof b, "%s/../MacOS/STAUWERK-Spiel", r);
+    snprintf(b, sizeof b, "%s/../MacOS/SPERRFEUER-Spiel", r);
     snprintf(f, sizeof f, "%s/spiel.blend", r);
     snprintf(p, sizeof p, "%s/spiel/spiel.py", r);
     const char *h = getenv("HOME");
     if (h) {
-        snprintf(u, sizeof u, "%s/Library/Application Support/STAUWERK", h);
+        snprintf(u, sizeof u, "%s/Library/Application Support/SPERRFEUER", h);
         mkdir(u, 0755);
         setenv("BLENDER_USER_RESOURCES", u, 1);
     }
@@ -38,6 +38,6 @@ int main(int n, char **a) {
     v[k++] = "--";
     for (i = 1; i < n; i++) if (strncmp(a[i], "-psn", 4)) v[k++] = a[i];
     execv(b, v);
-    perror("STAUWERK");
+    perror("SPERRFEUER");
     return 1;
 }

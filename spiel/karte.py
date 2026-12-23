@@ -1,65 +1,7 @@
-"""Aussenkarte "Talsperre": eine Liste fuer Kollision (K) und Aussehen (V). Kein Blender noetig. Meter; x = lange Achse, WARDEN im Westen, ROTLAUF im Osten.
-K: ('b',x0,x1,y0,y1,z0,z1[,durchsichtig]) oder ('z',x,y,r,z0,z1).  V: (art, werte)"""
-GR=(-59.65,59.65,-35.65,35.65); K=[]; V=[]; ZB=[]; TERR=2.4
-def b(x0,x1,y0,y1,z0,z1,durch=0): K.append(('b',min(x0,x1),max(x0,x1),min(y0,y1),max(y0,y1),z0,z1)+((1,) if durch else ()))
-def zy(x,y,r,z0,z1): K.append(('z',x,y,r,z0,z1))
-def v(art,*a): V.append((art,a))
-def q(x0,x1,y0,y1,z0,z1,mat='beton'): b(x0,x1,y0,y1,z0,z1); v('quader',min(x0,x1),max(x0,x1),min(y0,y1),max(y0,y1),z0,z1,mat)
-def wand(achse,fest,a0,a1,z0,z1,oeff=(),d=.4,mat='putz'):
-    """Wand mit Oeffnungen (u0,u1,w0,w1); mehrere uebereinander duerfen dieselbe Breite haben"""
-    def w(u0,u1,w0,w1):
-        if u1-u0>.01 and w1-w0>.01: (q(u0,u1,fest-d/2,fest+d/2,w0,w1,mat) if achse=='x' else q(fest-d/2,fest+d/2,u0,u1,w0,w1,mat))
-    a0,a1=min(a0,a1),max(a0,a1); sp={}
-    for u0,u1,w0,w1 in oeff: sp.setdefault((min(u0,u1),max(u0,u1)),[]).append((w0,w1)); v('rahmen',achse,fest,min(u0,u1),max(u0,u1),w0,w1,d)
-    u=a0
-    for (u0,u1),l in sorted(sp.items()):
-        w(u,u0,z0,z1); h=z0
-        for w0,w1 in sorted(l): w(u0,u1,h,w0); h=w1
-        w(u0,u1,h,z1); u=u1
-    w(u,a1,z0,z1)
-def treppe(achse,start,ri,quer0,quer1,z0,z1,mat='beton'):
-    """steigt von start aus in Richtung ri (+1/-1); Auftritt .30, Stufe .20"""
-    n=round((z1-z0)/.2); q0,q1=min(quer0,quer1),max(quer0,quer1)
-    for i in range(n):
-        a,c=start+ri*.3*i,start+ri*.3*(i+1); h=z0+.2*(i+1)
-        q(a,c,q0,q1,z0,h,mat) if achse=='x' else q(q0,q1,a,c,z0,h,mat)
-    return start+ri*.3*n
-def gelaender(x0,y0,x1,y1,z,z2=None):
-    """haelt Figuren auf, Kugeln und Blicke nicht"""
-    b(min(x0,x1)-.04,max(x0,x1)+.04,min(y0,y1)-.04,max(y0,y1)+.04,min(z,z2 if z2 is not None else z),max(z,z2 or z)+1.05,1); v('gelaender',x0,y0,x1,y1,z,z if z2 is None else z2)
-def kasten(art,x,y,L,B,H,quer=0,z=0,*w):
-    a,c=(B/2,L/2) if quer else (L/2,B/2); b(x-a,x+a,y-c,y+c,z,z+H); v(art,x,y,z,quer,*w)
-def container(x,y,quer=0,z=0,farbe=0): kasten('container',x,y,6.06,2.44,2.59,quer,z,farbe)
-def barriere(x,y,quer=0,z=0): kasten('barriere',x,y,2.4,.56,.86,quer,z)
-def kiste(x,y,gross=1,quer=0,z=0): kasten('kiste',x,y,*((1.2,.84,.78) if gross else (.8,.64,.55)),quer,z,gross)
-def fass(x,y,z=0): zy(x,y,.295,z,z+.88); v('fass',x,y,z)
-def baum(x,y,h=11): zy(x,y,.27,0,h*.8); v('baum',x,y,h)
-def fels(x,y,r,h): zy(x,y,r*.86,0,h*.9); v('fels',x,y,r,h)
-def lampe(x,y,ri): zy(x,y,.11,0,7); v('lampe',x,y,ri)
-def lkw(x,y,quer,ri,farbe):
-    for a,c,L,H in((-1.0,1,5.2,1.28),(2.75,1,2.1,2.75)):
-        if quer: b(x-1.22,x+1.22,y+ri*a-L/2,y+ri*a+L/2,0,H)
-        else: b(x+ri*a-L/2,x+ri*a+L/2,y-1.22,y+1.22,0,H)
-    v('lkw',x,y,quer,ri,farbe)
-def rohre(x,y,quer=0): (b(x-.98,x+.98,y-2.5,y+2.5,0,.96),b(x-.49,x+.49,y-2.5,y+2.5,.96,1.76)) if quer else (b(x-2.5,x+2.5,y-.98,y+.98,0,.96),b(x-2.5,x+2.5,y-.49,y+.49,.96,1.76)); v('rohre',x,y,quer)
-def kl(art,x,y,z=0,gier=0.,*w): v('klein',art,x,y,z,gier,*w)          # Kleinkram ohne Kollision
-def palette(x,y,n,quer=0,z=0): kasten('palette',x,y,1.2,.8,.144*n,quer,z,n)
-def reifen(x,y,n,z=0): zy(x,y,.36,z,z+.21*n); v('reifen',x,y,z,n)
-def trommel(x,y,z=0): zy(x,y,.60,z,z+.78); v('trommel',x,y,z)
-def tonne(x,y,quer=0,z=0): kasten('tonne',x,y,.62,.56,1.06,quer,z)
-def saecke(x,y,quer=0,z=0): kasten('saecke',x,y,1.7,.52,.66,quer,z)
-def ziegel(x,y,quer=0,z=0): kasten('ziegel',x,y,1.1,.8,.74,quer,z)
-def bank(x,y,quer=0,z=0): kasten('bank',x,y,1.6,.42,.46,quer,z)
-def werkbank(x,y,quer=0,z=0): kasten('werkbank',x,y,2.2,.7,.90,quer,z)
-def pult(x,y,quer=0,z=0): kasten('pult',x,y,1.5,.7,.80,quer,z)
-def klima(x,y,quer=0,z=0): kasten('klima',x,y,1.1,.8,.85,quer,z)
-def gas(x,y,z=0): zy(x,y,.12,z,z+1.45); v('gas',x,y,z)
-def hydrant(x,y): zy(x,y,.14,0,.85); v('hydrant',x,y)
-FUSS=('topf','flasche0','flasche1','flasche2','loescher','monitor','baulampe')      # stehen mit dem Fuss auf z
-def zb(art,x,y,z,gier=0.,g=(.1,.1,.1),tiefe=.06,s=(1,1,1)):
-    """Zerbrechliches: Mitte, Drehung um z, halbe Masse der Trefferkiste, wie weit es hinter der Kollisionsflaeche liegen darf, Groesse"""
-    ZB.append((art,x,y,z,gier,g,tiefe,s))
-def scheibe(x,y,z,gier,b,h,tiefe=.06): zb('scheibe',x,y,z,gier,(b/2,.04,h/2),tiefe,(b,1,h))
+"""Karte "Talsperre": eine Liste fuer Kollision und Aussehen, Werkzeug siehe kartenbau.py. WARDEN im Westen, ROTLAUF im Osten."""
+import kartenbau; from kartenbau import *
+M=neu('talsperre','Talsperre','Kraftwerk am Fuss einer Staumauer',(-59.65,59.65,-35.65,35.65),54.2,rand=(61,36.5))
+K,V,ZB=M.K,M.V,M.ZB; GR=M.gr; TERR=2.4
 # ================= Rand =================
 for m in(-1,1): b(m*60,m*61,-37,37,0,4.2); v('stuetzmauer',m)
 b(-61,61,36,37,0,26); v('talsperre'); b(-60,60,-36.3,-36,0,1.05); v('kaimauer')
@@ -166,3 +108,4 @@ lkw(0,-21.6,0,1,2); container(-.4,-34.0,0,0,2)
 SPAWN=[[(m*57,y,0) for y in(-21,-14,-7,-1,5,11,18)] for m in(-1,1)]
 PUNKTE=[(0,6.6,0),(0,-5.5,0),(0,12,3.6),(0,31,TERR),(-20,24,0),(20,24,0),(-18,-20,0),(18,-20,0),(0,-24.5,0),(-31,-10,0),(31,-10,0),(-26,-1,0),(26,-1,0),(-44,17,0),(44,17,0),(-44,16,4.2),(44,16,4.2),(-8,30,TERR),(8,30,TERR),(-12,-14,0),(12,-14,0),(0,18,0)]
 WASSER=-3.2
+M.spawn=SPAWN; M.punkte=PUNKTE; M.buehne=(26.,-10.,1.45,2.,.02); M.fahnen=[(-37.97,12.93,8.28),(38.03,12.93,8.28)]

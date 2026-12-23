@@ -5,6 +5,10 @@ def klick(id):
 
 def ablauf():
     WER=os.environ['WER']; M=G.men; from netz import code_aus,code_an,eigene_adresse; yield .8
+    for i in range(100):                                                        # zwei Szenen laden gleichzeitig: erst klicken, wenn das Menue gezeichnet ist
+        if any(w['id']=='online' for w in M.ui): break
+        yield .1
+    yield .3
     if WER=='host':
         klick('online'); yield .4; klick('auf'); yield .3; pr('Warteraum offen',G.rolle=='host' and M.seite=='lobby'); klick('zus0'); yield .1; klick('ein'); yield .1; klick('geg1'); yield .1; tipp('ESC')
         for i in range(60):
@@ -13,7 +17,7 @@ def ablauf():
         pr('Gast im Warteraum',len(G.netz.g)==1); yield 1.5; foto('n_host_warte'); g=next(iter(G.netz.g.values())).f; klick('los'); yield .4; [setattr(b,'schritt',lambda dt: Ein()) for b in G.bots]; yield 2.5
         pr('gleiches Team, zwei gegen zwei',g.team==G.ich.team==0 and len(G.w.F)==4 and len(G.bots)==2,[(f.name,f.team) for f in G.w.F.values()]); pr('Waffe des Gasts kam an',g.waffe==3,g.waffe)
         for f,q in((G.ich,(-48,-9,0)),(g,(-44,-7.6,0))): f.x,f.y,f.z=q; f.schutz=9e9
-        G.yaw=.2; G.pitch=-.03; yield 1; foto('n_host_sieht_gast'); i=next(i for i,z in enumerate(__import__('karte').ZB) if z[0]=='birne'); G.w.kaputt.add(i); yield 1; e=next(b.f for b in G.bots if b.f.team==1); e.x,e.y,e.z=-36,-8,0; e.schutz=0; e.yaw=math.pi
+        G.yaw=.2; G.pitch=-.03; yield 1; foto('n_host_sieht_gast'); i=next(i for i,z in enumerate(__import__('karte').M.ZB) if z[0]=='birne'); G.w.kaputt.add(i); yield 1; e=next(b.f for b in G.bots if b.f.team==1); e.x,e.y,e.z=-36,-8,0; e.schutz=0; e.yaw=math.pi
         yield 7; tipp('ESC'); yield .3; pr('Pause zeigt Code',M.seite=='pause' and code_an(code_aus(eigene_adresse(),G.netz.port)) is not None); foto('n_hostpause'); print(fps()); yield 2; klick('raus'); yield .6; pr('Host zurueck im Menue',G.start and G.rolle=='allein')
     else:
         yield 1.5; klick('waffe'); yield .2; klick('wiesel'); yield .2; tipp('ESC'); yield .2; klick('online')

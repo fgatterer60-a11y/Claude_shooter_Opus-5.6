@@ -1,6 +1,6 @@
 """Kernpruefung ohne Fenster: python3 test_kern.py [Partien]"""
 import time,collections,sys; from kern import *; from bots import *
-K=Karte(); fehler=[]
+K=Karte.von('talsperre'); fehler=[]
 def pr(n,ok,info=''): print(('ok  ' if ok else 'FEHL'),n,info); (None if ok else fehler.append(n))
 def lauf(x,y,z,yaw,t,bits=0,vor=1,seit=0):
     f=Figur(1,'T',0); f.x,f.y,f.z=x,y,z; f.boden=True; zmax=z; vm=0
@@ -16,10 +16,10 @@ f=lauf(-13.1,22,0,P2,3); pr('Treppe vorn zur Terrasse',abs(f.z-2.4)<.01 and f.y>
 f=lauf(-8,-6,0,P2,3); pr('durch die Suedtuer',f.y>0,f'y={f.y:.1f}')
 t,n=K.strahl((0,-10,1.6),(0,-.6,.8)); pr('Schuss in den Himmel hinterlaesst nichts',n==(0,0,0)); t,n=K.strahl((-20,-5.6,1.6),(0,0,-1)); pr('Schuss in den Boden',abs(t-1.6)<1e-6 and n==(0,0,1)); t,n=K.strahl((0,12,5.2),(0,-1,-.35)); pr('Kugel durchs Gelaender',t>3,f'{t:.1f} m')
 f=Figur(1,'M',0); g=Figur(2,'B',1,True); pr('Leben',(f.hpmax,g.hpmax)==(100,100))
-t=time.time(); N=Netz(K); print('Netz %d Knoten %.2f s'%(len(N.n),time.time()-t)); pr('alle Startplaetze im Netz',all(math.dist(p,N.n[N.nahe(*p)])<1 for g in SPAWN for p in g)); pr('Weg quer ueber die Karte',len(N.weg(SPAWN[0][0],SPAWN[1][-1]))>90)
+t=time.time(); N=Bot.netz(K); print('Netz %d Knoten %.2f s'%(len(N.n),time.time()-t)); pr('alle Startplaetze im Netz',all(math.dist(p,N.n[N.nahe(*p)])<1 for g in K.m.spawn for p in g)); pr('Weg quer ueber die Karte',len(N.weg(K.m.spawn[0][0],K.m.spawn[1][-1]))>90)
 erg=collections.Counter(); DAUER=150
 for saat,anz in enumerate((3,3,5,11)[:int(sys.argv[1]) if len(sys.argv)>1 else 4]):
-    W_=Welt(1000,saat); random.seed(saat); Bot.NETZ=N; B=[Bot(W_,W_.dazu(f'B{i}',i%2,True),'mittel') for i in range(anz+1)]; t=time.time(); mx=0; weg=collections.Counter(); alt={}; erst=None; steht=collections.Counter()
+    W_=Welt(1000,saat,karte=K.id); random.seed(saat); B=[Bot(W_,W_.dazu(f'B{i}',i%2,True),'mittel') for i in range(anz+1)]; t=time.time(); mx=0; weg=collections.Counter(); alt={}; erst=None; steht=collections.Counter()
     for i in range(60*DAUER):
         a=time.perf_counter(); W_.welt_schritt(TAKT)
         for b in B: W_.figur_schritt(b.f,b.schritt(TAKT),TAKT)

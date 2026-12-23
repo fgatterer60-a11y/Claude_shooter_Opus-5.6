@@ -1,10 +1,17 @@
-# STAUWERK
+# SPERRFEUER
 
-Ein Ego-Shooter an einer alten Staumauer, komplett in Blender gebaut: Modelle, Animationen, Klänge und das Spiel selbst. Zwei Teams, WARDEN und ROTLAUF, gegen Bots oder mit Freunden.
+Ein Ego-Shooter mit vier großen Karten, komplett in Blender gebaut: Modelle, Animationen, Klänge und das Spiel selbst. Zwei Teams, WARDEN und ROTLAUF, gegen Bots oder mit Freunden.
 
-![Der Hof vor dem Krafthaus](bilder/hof.jpg)
+| Wüstenstadt | Eisstation |
+|---|---|
+| ![Marktplatz mit Karawanserei](bilder/sand.jpg) | ![Forschungsstation auf dem Gletscher](bilder/eis.jpg) |
 
-- große Außenkarte mit Halle, Umspannwerk und Kai, viele Gegenstände gehen kaputt
+| Dschungelruine | Talsperre |
+|---|---|
+| ![Forscherlager im Urwald](bilder/ruine.jpg) | ![Der Hof vor dem Krafthaus](bilder/hof.jpg) |
+
+- vier Karten: Wüstenstadt, Eisstation, Dschungelruine und Talsperre, viele Gegenstände gehen kaputt
+- geschützte Startzonen: Die Gegner kommen dort nicht hinein
 - 12 Waffen mit eigenen Nachlade- und Wechselanimationen
 - Bots in drei Stärken
 - zusammen spielen im WLAN, automatisch gefunden oder per Code
@@ -38,7 +45,10 @@ App und ZIP landen im Ordner `fertig.noindex/neu`. Das Skript überschreibt nich
 
 | Ort | Inhalt |
 |---|---|
-| `spiel/kern.py`, `karte.py`, `bots.py` | Regeln, Kollision, Bots |
+| `spiel/kern.py`, `bots.py` | Regeln, Kollision, Bots |
+| `spiel/karte*.py`, `kartenbau.py` | Grundrisse der vier Karten und der Baukasten dafür |
+| `spiel/karten_bauen.py`, `deko_*.py` | Aussehen der neuen Karten, backt das Licht |
+| `spiel/karte_schlank.py` | danach: packt Himmel kleiner, teilt große Karten auf zwei Dateien |
 | `spiel/ansicht.py`, `sturz.py` | Hände, Figuren, Stürze |
 | `spiel/netz.py` | Mehrspieler und eigener Server |
 | `spiel/spiel.py`, `menue.py`, `pad.py` | Spielablauf, Menüs, Controller |
@@ -53,6 +63,12 @@ python3 spiel/test_kern.py
 
 ```bash
 python3 spiel/test_bots.py
+```
+
+Eine Karte prüfen, hier die Wüstenstadt (`sand`, `eis`, `ruine` oder `talsperre`): Startzone dicht, keiner schaut hinein, Bots bleiben nicht hängen.
+
+```bash
+python3 spiel/test_karten.py sand
 ```
 
 ```bash

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# STAUWERK starten (Doppelklick). Zusaetze: --gegner 2 --stufe leicht|mittel|schwer  --ziel 15  --fenster
+# SPERRFEUER starten (Doppelklick). Zusaetze: --gegner 2 --stufe leicht|mittel|schwer  --ziel 15  --fenster
 cd "$(dirname "$0")" || exit 1
 B=/Applications/Blender.app/Contents/MacOS/Blender
 [ -x "$B" ] || B=$(command -v blender)

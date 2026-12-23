@@ -1,4 +1,4 @@
-"""STAUWERK im Blender-Fenster. Start: spielen.command (oder blender --factory-startup spiel.blend --python spiel/spiel.py)"""
+"""SPERRFEUER im Blender-Fenster. Start: spielen.command (oder blender --factory-startup spiel.blend --python spiel/spiel.py)"""
 import bpy,gpu,blf,sys,os,math,time,random,argparse,json
 from gpu_extras.batch import batch_for_shader
 from mathutils import Matrix,Vector,Quaternion
@@ -11,15 +11,15 @@ from netz import Host,Gast,Sucher,PORT,eigene_adresse,sauber
 from menue import Menue
 from pad import Pad
 from maus import Maus
-AP=argparse.ArgumentParser(); AP.add_argument('--gegner',type=int,default=None); AP.add_argument('--stufe',default=None,choices=list(STUFEN)); AP.add_argument('--ziel',type=int,default=None); AP.add_argument('--fenster',action='store_true'); AP.add_argument('--maus',type=float,default=None); AP.add_argument('--test',default=''); AP.add_argument('--stumm',action='store_true'); AP.add_argument('--host',action='store_true'); AP.add_argument('--beitritt',default=''); AP.add_argument('--name',default=''); AP.add_argument('--port',type=int,default=PORT)
+AP=argparse.ArgumentParser(); AP.add_argument('--gegner',type=int,default=None); AP.add_argument('--stufe',default=None,choices=list(STUFEN)); AP.add_argument('--ziel',type=int,default=None); AP.add_argument('--fenster',action='store_true'); AP.add_argument('--maus',type=float,default=None); AP.add_argument('--test',default=''); AP.add_argument('--stumm',action='store_true'); AP.add_argument('--host',action='store_true'); AP.add_argument('--beitritt',default=''); AP.add_argument('--name',default=''); AP.add_argument('--port',type=int,default=PORT); AP.add_argument('--karte',default=None,choices=list(KARTEN))
 ARG=AP.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-ABLAGE=os.path.expanduser('~/Library/Application Support/STAUWERK' if sys.platform=='darwin' else '~/.config/stauwerk'); MERK=os.path.join(ABLAGE,'einstellungen.json')
+ABLAGE=os.path.expanduser('~/Library/Application Support/SPERRFEUER' if sys.platform=='darwin' else '~/.config/sperrfeuer'); MERK=os.path.join(ABLAGE,'einstellungen.json')
 def gemerkt():
     """gemerkte Einstellungen; alles wird geprueft, Unbrauchbares faellt auf den Vorgabewert zurueck"""
-    E=dict(maus=1.,zmaus=1.,sicht=88.,laut=.6,gegner=2,stufe='mittel',ziel=15,waffe=7,pad=1.,name=f'Spieler {random.randrange(10,99)}',fps=False,zusammen=True)
+    E=dict(maus=1.,zmaus=1.,sicht=88.,laut=.6,gegner=2,stufe='mittel',ziel=15,waffe=7,pad=1.,name=f'Spieler {random.randrange(10,99)}',fps=False,zusammen=True,karte=VORGABE)
     if ARG.test: E['name']='Spieler'; E['fps']=True; E['zusammen']=False; return E
     d={}
-    for f in(MERK,os.path.join(D0,'einstellungen.json')):
+    for f in(MERK,os.path.expanduser('~/Library/Application Support/STAUWERK/einstellungen.json'),os.path.join(D0,'einstellungen.json')):
         try: d=json.load(open(f)); break
         except (OSError,ValueError): pass
     z=lambda k,a,b,t=float: E.__setitem__(k,max(a,min(b,t(d[k]))))
@@ -28,6 +28,7 @@ def gemerkt():
         except (KeyError,TypeError,ValueError,AttributeError): pass
     if isinstance(d,dict):
         if d.get('stufe') in STUFEN: E['stufe']=d['stufe']
+        if d.get('karte') in KARTEN: E['karte']=d['karte']
         if d.get('name'): E['name']=sauber(d['name'])
         for k in('fps','zusammen'): E[k]=bool(d.get(k,E[k]))
     return E
@@ -37,8 +38,8 @@ TASTEN=dict(W='v',S='z',A='l',D='r',UP_ARROW='v',DOWN_ARROW='z',LEFT_ARROW='l',R
 ZIFF=dict(ONE=0,TWO=1,THREE=2,FOUR=3,FIVE=4,SIX=5,SEVEN=6,EIGHT=7,NINE=8,ZERO=9,T=10,G=11); WT='1234567890TG'
 class Spiel:
     def __init__(s):
-        s.netz=None; s.rolle='allein'; s.name=sauber(ARG.name or E_['name']); s.lieb=E_['waffe']; s.soll=None; s.ziel=ARG.ziel or E_['ziel']; s.zusammen=E_['zusammen']; s.zempf=E_['zmaus']; s.padempf=E_['pad']; s.pad=Pad(); s.sicht=E_['sicht']; s.laut=E_['laut']; s.zeigfps=E_['fps']; s.adr=''; s.mp=(0,0); s.such=None; s.auto=(ARG.host,ARG.beitritt); s.stufe=ARG.stufe or E_['stufe']; s.gegner=max(1,min(6,ARG.gegner or E_['gegner'])); s.allein()
-        s.h=Haende(); s.p=[Puppe(i) for i in range(12)]; s.zu={}; s.fx=Effekte(); s.fahnen=Fahnen(); s.kl=Klang(0 if ARG.stumm else s.laut*.8); s.h.klang=s.kl; s.namen={k:s.h.T[k].i['name'] for k in WN}
+        s.karte=ARG.karte or E_['karte']; s.netz=None; s.rolle='allein'; s.name=sauber(ARG.name or E_['name']); s.lieb=E_['waffe']; s.soll=None; s.ziel=ARG.ziel or E_['ziel']; s.zusammen=E_['zusammen']; s.zempf=E_['zmaus']; s.padempf=E_['pad']; s.pad=Pad(); s.sicht=E_['sicht']; s.laut=E_['laut']; s.zeigfps=E_['fps']; s.adr=''; s.mp=(0,0); s.such=None; s.auto=(ARG.host,ARG.beitritt); s.stufe=ARG.stufe or E_['stufe']; s.gegner=max(1,min(6,ARG.gegner or E_['gegner'])); s.allein()
+        s.h=Haende(); s.p=[Puppe(i) for i in range(12)]; s.zu={}; s.fx=Effekte(); s.fahnen=Fahnen(); s.kl=Klang(0 if ARG.stumm else s.laut*.8); s.h.klang=s.kl; s.namen={k:s.h.T[k].i['name'] for k in WN}; s.karte_pruefen()
         s.tasten=set(); s.kurz=0; s.yaw,s.pitch=s.ich.yaw,0.; s.maus=[0.,0.]; s.empf=ARG.maus or E_['maus']; s.rast=s.entrast=False; s.zt=0.; s.hinweis=0.; s.wahl=-1; s.rest=0.; s.alt={}; s.pause=True; s.start=True; s.rk=[0.,0.]; s.rueck=0.; s.liste=[]; s.marke=0; s.marke_k=False; s.pops=[]; s.hu=[]; s.sch_z=[0,0]; s.drauf=False; s.wund=[]; s.wahlzeit=9; s.ende=None; s.tab=False; s.fps=[]; s.zeiten=[]; s.lens=s.basis; s.trittw=0; s.kz=0.; s.leer=0; s.h.zeige(WN[s.ich.waffe]); s.h.modus='zieh'; s.h.zieh_d=s.ich.d()['zieh']; s.men=Menue(s); s.leben=0; s.bildnr=0; s.aus=False; s.meld=''
     # ---- Netz
     @property
@@ -51,6 +52,14 @@ class Spiel:
         s.offen=True
         if s.rolle=='allein': s.allein(); s.hosten()
         if s.netz: s.netz.zusammen=s.zusammen; s.netz.lobby=True
+    def karte_waehlen(s,id):
+        """im Menue: die Karte ist sofort im Hintergrund zu sehen"""
+        s.karte=id; s.merken()
+        if s.w.karte==id: return
+        if s.rolle=='host': s.w.wechsle(id)
+        elif s.rolle=='allein' and s.start: s.allein(); s.frisch()
+    def karte_pruefen(s):
+        if s.fx.karte!=s.w.karte: s.fx.karte_zeigen(s.w.K.m); s.schatten=False; s.yaw=0. if s.ich.team==0 else math.pi; s.alt={}
     def loslegen(s):
         s.regeln(); s.netz.lobby=False; s.frisch(); s.weiter()
     def regeln(s):
@@ -68,14 +77,14 @@ class Spiel:
     def halt(s):
         if not s.pause: s.pause=True; s.los(); s.men.heim()
     def allein(s):
-        s.w=Welt(s.ziel); s.ich=s.w.dazu(s.name,0); s.ich.waffe=s.lieb; s.bots=[]; n=[0,0]
+        s.w=Welt(s.ziel,karte=s.karte); s.ich=s.w.dazu(s.name,0); s.ich.waffe=s.lieb; s.bots=[]; n=[0,0]
         for i in range(2*s.gegner-1): t=(i+1)%2; f=s.w.dazu(NAMEN[t][n[t]%7],t,True); n[t]+=1; s.bots.append(Bot(s.w,f,s.stufe))
     def trennen(s,grund=''):
         if s.netz: s.netz.zu()
         s.netz=None; s.rolle='allein'; s.allein(); s.frisch(); s.meld=grund; s.pause=True; s.start=True; s.men.heim()
     def merken(s):
         if ARG.test: return
-        try: os.makedirs(ABLAGE,exist_ok=True); json.dump(dict(maus=s.empf,zmaus=s.zempf,pad=s.padempf,sicht=s.sicht,laut=s.laut,gegner=s.gegner,stufe=s.stufe,ziel=s.ziel,waffe=s.lieb,name=s.name,fps=s.zeigfps,zusammen=s.zusammen),open(MERK,'w'))
+        try: os.makedirs(ABLAGE,exist_ok=True); json.dump(dict(maus=s.empf,zmaus=s.zempf,pad=s.padempf,sicht=s.sicht,laut=s.laut,gegner=s.gegner,stufe=s.stufe,ziel=s.ziel,waffe=s.lieb,name=s.name,fps=s.zeigfps,zusammen=s.zusammen,karte=s.karte),open(MERK,'w'))
         except OSError: pass
     def zielen(s,an):
         """rechte Maustaste halten = zielen, kurz antippen = einrasten, noch einmal druecken = loesen"""
@@ -103,7 +112,7 @@ class Spiel:
         if s.pause and s.men.seite=='online' and s.rolle=='allein':
             s.such=s.such or Sucher(); s.such.schau()
         elif s.such: s.such.zu(); s.such=None
-        n=s.netz
+        s.karte_pruefen(); n=s.netz
         if s.rolle in('verbinden','gast'):
             if n.empfangen()=='neu': s.w,s.ich,s.bots=n.w,n.ich,[]; s.rolle='gast'; s.meld=''; s.frisch(); s.soll=s.lieb; s.pause=s.start=True; s.men.heim('lobby')
             if s.rolle=='gast' and s.start and not n.lobby: s.weiter()
@@ -221,8 +230,8 @@ class Spiel:
             s.tot=getattr(s,'tot',0)+da; u=aus(s.tot/.6); g=s.w.F.get(f.taeter); auge=Vector((x,y,z+h-AUGE-1.15*u)); yaw=s.yaw
             if g: q=math.atan2(g.y-y,g.x-x); s.yaw+=wrap_(q-s.yaw)*min(1,da*3); s.pitch+=(.12-s.pitch)*min(1,da*3); yaw=s.yaw
             pitch=s.pitch; roll=.5*u
-        if s.bildnr%6==0: s.schatten=not s.w.K.frei(tuple(auge),tuple(auge[i]-q*70 for i,q in enumerate((.34,.74,-.58))))
-        so=bpy.data.lights['Sonne']; zi=1.1 if getattr(s,'schatten',False) else 4.2                   # im Schatten duerfen Waffe und Haende nicht in der Sonne leuchten
+        if s.bildnr%6==0: s.schatten=not s.w.K.frei(tuple(auge),tuple(auge[i]-q*70 for i,q in enumerate(s.w.K.m.sonne)))
+        so=bpy.data.lights['Sonne']; zi=s.w.K.m.licht[bool(getattr(s,'schatten',False))]                   # im Schatten duerfen Waffe und Haende nicht in der Sonne leuchten
         if abs(so.energy-zi)>.02: so.energy+=(zi-so.energy)*min(1,dt*9)
         tb=s.h.T[s.h.w]; ad=glatt(f.ads) if f.lebt else 0; zoom=1+(f.d()['zoom']-1)*ad; s.lens+=(s.basis*zoom*(1-.05*s.h.spr)-s.lens)*(1 if ad else min(1,dt*12)); sp.lens=max(1,2*s.lens)
         R=Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-pitch,4,'Y')@Matrix.Rotation(roll,4,'X'); s.h.kam.location=auge if f.lebt else WEG; s.h.kam.rotation_quaternion=R.to_quaternion()
@@ -338,6 +347,7 @@ class Anzeige:
         if g.tab or g.ende is not None: s.tafel(B,H,u)
         s.bilder(g,u,H)
         g.hinweis=max(0,g.hinweis-1/60)
+        if g.ich.sperre>0 and not g.pause: s.text('Startzone der Gegner. Hier kommst du nicht hinein.',mx,H*.36,22*u,ORANGE,'m',min(1,g.ich.sperre*2))
         if g.hinweis>0 and not g.pause: s.text(f'Maus {g.empf:.1f}',mx,H*.30,20*u,HELL,'m',min(1,g.hinweis*2))
         if g.meld: s.text(g.meld,mx,150*u,16*u,ORANGE,'m')
         gpu.state.blend_set('NONE')
@@ -351,7 +361,7 @@ class Anzeige:
 # ================= Fenster =================
 G=None; SIM='--enable-event-simulate' in sys.argv
 class SPIEL_OT_lauf(bpy.types.Operator):
-    bl_idname='wm.stauwerk'; bl_label='Stauwerk'; bl_options={'BLOCKING'}
+    bl_idname='wm.sperrfeuer'; bl_label='Sperrfeuer'; bl_options={'BLOCKING'}
     def invoke(s,c,e):
         global G
         G=s.g=Spiel(); s.a=c.area; s.r=c.region; s.rv=c.space_data.region_3d; s.sd=c.space_data; s.win=c.window; s.an=Anzeige(s.g); s.hd=bpy.types.SpaceView3D.draw_handler_add(s.an.malen,(),'WINDOW','POST_PIXEL'); s.ti=c.window_manager.event_timer_add(1/125,window=c.window); s.t=time.perf_counter(); s.zg=Zeiger(); s.mf=Maus(); s.fern=0.; (s.mf.hol() if s.mf.da and not SIM else None); s.sk=max(1,round(c.area.width/max(1,c.window.width))); s.zgr=None; c.window_manager.modal_handler_add(s); return {'RUNNING_MODAL'}
@@ -393,7 +403,7 @@ bpy.utils.register_class(SPIEL_OT_lauf); STUFE_=[0]
 VORHANG=[None]
 def vorhang():
     r=bpy.context.region; B,H=r.width,r.height; u=H/1080; sh=gpu.shader.from_builtin('UNIFORM_COLOR'); sh.bind(); sh.uniform_float('color',(.012,.018,.020,1)); batch_for_shader(sh,'TRIS',{'pos':[(0,0),(B,0),(B,H),(0,0),(B,H),(0,H)]}).draw(sh)
-    for t,g,y,c in(('STAUWERK',88,.53,HELL),('lädt',22,.46,ORANGE)): blf.size(0,g*u); blf.color(0,*c,1); blf.position(0,B/2-blf.dimensions(0,t)[0]/2,H*y,0); blf.draw(0,t)
+    for t,g,y,c in(('SPERRFEUER',88,.53,HELL),('lädt',22,.46,ORANGE)): blf.size(0,g*u); blf.color(0,*c,1); blf.position(0,B/2-blf.dimensions(0,t)[0]/2,H*y,0); blf.draw(0,t)
 def flaeche(w): a=max((a for a in w.screen.areas if a.type=='VIEW_3D'),key=lambda a:a.width*a.height); return a,next(r for r in a.regions if r.type=='WINDOW')
 def kahl(sp):
     """alles ausblenden, was nach Blender aussieht"""
@@ -411,6 +421,10 @@ def sofort():
     try:
         with bpy.context.temp_override(window=w,area=a,region=r): bpy.ops.screen.screen_full_area(use_hide_panels=True)
     except RuntimeError as x: print('Vorhang:',x)
+NACHGEFASST=[]; FENSTER=Maus()
+def titel():
+    """Blender schreibt seinen eigenen Namen in die Titelleiste, wenn sich etwas aendert"""
+    FENSTER.titel('SPERRFEUER'); return 1.
 def anfang():
     w=bpy.context.window_manager.windows[0]; a,r=flaeche(w)
     if STUFE_[0]==0:
@@ -418,6 +432,10 @@ def anfang():
             if not ARG.fenster: bpy.ops.wm.window_fullscreen_toggle()
         STUFE_[0]=.5; return .2 if ARG.fenster else 1.5
     if STUFE_[0]==.5:
+        if not ARG.fenster and not NACHGEFASST and not FENSTER.voll():                      # macOS hat das Vollbild verschluckt: einmal nachfassen
+            NACHGEFASST.append(1); print('Vollbild: zweiter Versuch')
+            with bpy.context.temp_override(window=w,area=a,region=r): bpy.ops.wm.window_fullscreen_toggle()
+            return 1.5
         if not w.screen.show_fullscreen:
             with bpy.context.temp_override(window=w,area=a,region=r): bpy.ops.screen.screen_full_area(use_hide_panels=True)
             return .4
@@ -425,8 +443,8 @@ def anfang():
     if STUFE_[0]==1:
         sp=a.spaces.active; kahl(sp); sp.clip_start=.012; sp.clip_end=900; sp.shading.type='RENDERED'; sp.shading.use_scene_lights_render=True; sp.shading.use_scene_world_render=True; sp.shading.use_compositor='DISABLED'
         STUFE_[0]=2; return .4
-    with bpy.context.temp_override(window=w,area=a,region=r): bpy.ops.wm.stauwerk('INVOKE_DEFAULT')
+    with bpy.context.temp_override(window=w,area=a,region=r): bpy.ops.wm.sperrfeuer('INVOKE_DEFAULT')
     bpy.types.SpaceView3D.draw_handler_remove(VORHANG[0],'WINDOW')
     if ARG.test: exec(compile(open(ARG.test).read(),ARG.test,'exec'),globals())
 if not bpy.app.background:
-    sofort(); bpy.app.timers.register(anfang,first_interval=.3)
+    sofort(); bpy.app.timers.register(anfang,first_interval=.3); bpy.app.timers.register(titel,first_interval=.1)

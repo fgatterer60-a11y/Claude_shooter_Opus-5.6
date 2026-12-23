@@ -1,7 +1,7 @@
 """Wie gefaehrlich ist ein Bot? Ein stehender Mensch auf freiem Feld, Bot sieht erst weg oder schaut her."""
 import sys,math,os,statistics as st; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kern import *; from bots import Bot,STUFEN,wrap
-fehler=[]; K=Karte()
+fehler=[]; K=Karte.von('talsperre')
 def duell(stufe,weit,weg,saat,waffe=7,lauf=False):
     w=Welt(99,saat); m=w.dazu('Mensch',0); g=w.dazu('Bot',1,True); b=Bot(w,g,stufe); b.r.seed(saat); m.schutz=g.schutz=0
     m.x,m.y,m.z=-46.,-9.,0.; g.x,g.y,g.z=-46.+weit,-9.,0.; g.yaw=0. if weg else math.pi; g.waffe=waffe; b.alt=None; t=0; erst=None; blind=0; vor=100

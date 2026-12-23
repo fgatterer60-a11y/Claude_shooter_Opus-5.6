@@ -1,5 +1,5 @@
-STAUWERK läuft mit Blender 5.3. Sein Programmcode ist unverändert, liegt als Spielkern in
-Contents/MacOS/STAUWERK-Spiel und wurde nur neu signiert.
+SPERRFEUER läuft mit Blender 5.3. Sein Programmcode ist unverändert, liegt als Spielkern in
+Contents/MacOS/SPERRFEUER-Spiel und wurde nur neu signiert.
 Blender ist freie Software unter der GNU General Public License, Version 3. Die Lizenztexte liegen in
 Contents/Resources/text/license, der Quelltext ist auf https://www.blender.org/download/source/ erhältlich.
-Karte, Waffen, Figuren, Klänge und Spielcode sind eigens für STAUWERK gebaut.
+Karte, Waffen, Figuren, Klänge und Spielcode sind eigens für SPERRFEUER gebaut.

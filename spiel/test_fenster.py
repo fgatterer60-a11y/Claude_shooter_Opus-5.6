@@ -13,6 +13,7 @@ def fps():
 def pr(n,ok,i=''): ERG.append(ok); print(('ok  ' if ok else 'FEHL'),n,i,flush=True)
 def setze(x,y,z,yaw,pitch=0): f=G.ich; f.x,f.y,f.z=x,y,z; f.vx=f.vy=f.vz=0; G.yaw,G.pitch=yaw,pitch; f.hp=f.hpmax; f.boden=True; G.alt[f.nr]=(x,y,z,f.h); G.kz=z
 exec(compile(open(os.environ['ABLAUF']).read(),'ablauf','exec'),globals())
+if os.environ.get('KARTE'): G.karte_waehlen(os.environ['KARTE'])                              # Pruefung auf einer bestimmten Karte
 IT=ablauf()
 def weiter():
     t=time.perf_counter()

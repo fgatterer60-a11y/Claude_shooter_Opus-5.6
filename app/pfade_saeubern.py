@@ -7,7 +7,13 @@ for f in dateien:
     if os.path.exists(z):
         print('GIBT ES SCHON', z)
         continue
+    with bpy.data.libraries.load(os.path.abspath(f)) as (drin, _):
+        vorher = set(drin.objects)
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath(f), load_ui=False)
+    weg = vorher - {o.name for o in bpy.data.objects if o.users}               # Dateien ohne Szene: Blender wirft lose Objekte weg
+    if weg:
+        print('FEHLER', os.path.basename(f), 'wuerde Objekte verlieren:', sorted(weg)[:5])
+        sys.exit(1)
     bpy.context.preferences.filepaths.save_version = 0
     for i in bpy.data.images:
         i.filepath_raw = '//'+os.path.basename(i.filepath_raw) if i.filepath_raw else ''

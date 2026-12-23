@@ -1,4 +1,4 @@
-# STAUWERK installieren und spielen
+# SPERRFEUER installieren und spielen
 
 ## Was du brauchst
 
@@ -8,11 +8,17 @@
 
 ## Installieren
 
-1. `STAUWERK-mac.zip` herunterladen oder dir schicken lassen und doppelklicken.
-2. `STAUWERK.app` in den Ordner **Programme** ziehen.
+1. `SPERRFEUER-mac.zip` herunterladen oder dir schicken lassen und doppelklicken.
+2. `SPERRFEUER.app` in den Ordner **Programme** ziehen.
 3. Die App doppelklicken. Beim ersten Mal meldet macOS, dass es die App nicht prüfen kann, weil sie nicht aus dem App Store kommt.
-4. **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei STAUWERK auf **Dennoch öffnen** klicken. Das ist nur einmal nötig. Mach das nur, wenn du die Datei direkt von jemandem hast, dem du vertraust.
+4. **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei SPERRFEUER auf **Dennoch öffnen** klicken. Das ist nur einmal nötig. Mach das nur, wenn du die Datei direkt von jemandem hast, dem du vertraust.
 5. Fragt macOS nach dem **lokalen Netzwerk** oder nach **eingehenden Verbindungen**, erlaube beides. Sonst findet ihr euch im WLAN nicht.
+
+## Karte und Startzone
+
+Die Karte wählst du vor der Runde unter **SPIELEN** oder als Gastgeber im Warteraum unter **KARTE UND REGELN**. Es gibt Wüstenstadt, Eisstation, Dschungelruine und Talsperre.
+
+Jedes Team startet in einer eigenen Zone hinter einer Mauer. Durch die Tore in deiner Farbe kommst nur du mit deinem Team. Gegner werden dort aufgehalten.
 
 ## Zusammen spielen
 
@@ -40,7 +46,7 @@ Manche WLANs (Schule, Hotel, Gastnetz) verbieten jede Verbindung zwischen zwei G
 
 ### Über das Internet
 
-Das geht nur mit etwas Aufwand, denn STAUWERK hat keinen eigenen Vermittlungsserver. Der Gastgeber muss im Router den **UDP-Port 47800** auf seinen Computer weiterleiten. Die anderen geben statt des Codes seine öffentliche Adresse ein, zum Beispiel `203.0.113.5:47800`.
+Das geht nur mit etwas Aufwand, denn SPERRFEUER hat keinen eigenen Vermittlungsserver. Der Gastgeber muss im Router den **UDP-Port 47800** auf seinen Computer weiterleiten. Die anderen geben statt des Codes seine öffentliche Adresse ein, zum Beispiel `203.0.113.5:47800`.
 
 Alternativ läuft auf einem Server mit Python 3 ein eigener Spielserver:
 
@@ -75,10 +81,10 @@ Empfindlichkeit von Maus und Controller, Sichtfeld und Lautstärke stellst du un
 | Problem | Lösung |
 |---|---|
 | Die App öffnet sich nicht | Schritt 4 oben wiederholen |
-| Freunde finden dein Spiel nicht | **Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk**: STAUWERK einschalten. Ein VPN ausschalten |
+| Freunde finden dein Spiel nicht | **Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk**: SPERRFEUER einschalten. Ein VPN ausschalten |
 | „Dieser Code stimmt nicht“ | Code vergleichen. Die Zeichen 0, 1, I und O kommen nie vor |
 | Es ruckelt | andere Programme schließen, Netzteil anstecken |
 
 ## Deinstallieren
 
-`STAUWERK.app` in den Papierkorb legen. Deine Einstellungen liegen in `~/Library/Application Support/STAUWERK`.
+`SPERRFEUER.app` in den Papierkorb legen. Deine Einstellungen liegen in `~/Library/Application Support/SPERRFEUER`.

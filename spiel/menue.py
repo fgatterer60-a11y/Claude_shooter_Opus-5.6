@@ -1,4 +1,4 @@
-"""STAUWERK Startmenue: Seiten, Knoepfe, Regler, Texteingabe und die Buehne dahinter. Wird von spiel.py benutzt."""
+"""SPERRFEUER Startmenue: Seiten, Knoepfe, Regler, Texteingabe und die Buehne dahinter. Wird von spiel.py benutzt."""
 import bpy,math,random
 from mathutils import Matrix,Vector,Quaternion
 from ansicht import *
@@ -9,8 +9,6 @@ ORANGE=(.93,.52,.22); HELL=(.90,.89,.85); GRAU=(.58,.62,.61); DUNKEL=(.03,.04,.0
 ARTEN=dict(kiesel='Pistole',grat='Schwere Pistole',foehn='Revolver',wiesel='Kompakte Maschinenpistole',marder='Leise Maschinenpistole',lawine='Schrotflinte',rotgrat='Sturmgewehr, stark',warte='Sturmgewehr, ruhig',gaemse='Kompaktgewehr mit Zieloptik',steinadler='Präzisionsgewehr',firn='Scharfschützengewehr',mure='Maschinengewehr')
 SAETZE=dict(kiesel='Leicht und schnell gezogen. Kratzt eher, als dass sie umwirft.',grat='Sieben schwere Schuss. Drei bis vier Treffer genügen.',foehn='Sechs Schuss, sehr genau. Nachladen dauert.',wiesel='Schüttet Blei auf kurze Strecke.',marder='Leise, mit Schalldämpfer, für enge Gänge.',lawine='Tödlich auf Armlänge, harmlos über den Hof.',rotgrat='Kräftig, zieht beim Dauerfeuer etwas nach oben.',warte='Der ruhige Allrounder. Gut für den Anfang.',gaemse='Kurz und wendig, mit kleiner Vergrößerung.',steinadler='Halbautomatisch, trifft auch weit weg.',firn='Ein Treffer genügt. Danach repetieren.',mure='Hundert Schuss am Stück. Schwer, langsam.')
 TASTENLISTE=(('W A S D','gehen'),('Umschalt','sprinten'),('Leertaste','springen, vor einer Kante halten: hochziehen'),('Strg oder C','ducken, aus dem Sprint: rutschen'),('Maus links','schießen'),('Maus rechts oder E','zielen: halten oder kurz antippen'),('R','nachladen'),('1 … 0, T, G, Mausrad','Waffe wechseln'),('Q','vorige Waffe'),('F','Waffe ansehen'),('Tab','Punktetafel'),('Esc','Menü'))
-# Standorte der Kamera: Ort, Blick, Neigung; die Figur steht rechts davor
-BUEHNE=((26.,-10.,1.45,2.,.02),)
 class Menue:
     def __init__(s,sp):
         s.sp=sp; s.seite='haupt'; s.zurueck=[]; s.ui=[]; s.fok=0; s.maus=(-1,-1); s.zieh=None; s.tipp=None; s.t=0.; s.fig=None; s.waffe_alt=None; s.dreh=0.; s.neu_=True; s.kopiert=0.; s.arm=None; s.zeigpad=None
@@ -104,7 +102,7 @@ class Menue:
         for i,(v,t) in enumerate(werte):
             X=x+i*(w+lu); an=s.dazu(f'{id}{i}',X,y,w,46*u,lambda v=v: fn(v),gruppe=id); g=v==jetzt; s.kasten(X,y,w,46*u,(*ORANGE,.95) if g else ((.13,.19,.195,.95) if an else (.035,.05,.052,.80)))
             if an and g: s.kasten(X,y,w,3*u,(*HELL,1))
-            s.an.text(t,X+w/2,y+16*u,19*u,DUNKEL if g else HELL,'m',schatten=not g)
+            s.an.text(t,X+w/2,y+16*u,(19 if len(t)<13 else 16)*u,DUNKEL if g else HELL,'m',schatten=not g)
     def regler(s,id,name,wert,be,zeig,x,y,fn,b=520):
         u=s.u; an=s.dazu(id,x,y-6*u,b*u,56*u,fn,be=be,wert=wert,rx=x,rb=b*u); q=(wert-be[0])/(be[1]-be[0]); s.an.text(name,x,y+30*u,17*u,HELL if an else GRAU); s.an.text(zeig,x+b*u,y+30*u,18*u,ORANGE,'r'); s.kasten(x,y+8*u,b*u,6*u,(.20,.25,.25,.95)); s.kasten(x,y+8*u,b*u*q,6*u,(*ORANGE,1)); s.an.sh.bind(); s.an.ring(x+b*u*q,y+11*u,0,(11 if an else 9)*u,(*HELL,1),24)
     def feld(s,id,name,wert,leer,x,y,b=520,gross=26):
@@ -125,14 +123,14 @@ class Menue:
         if g.meld: an.text(g.meld,x,46*u,18*u,ORANGE)
     def zurueck_(s,x,u,t='ZURÜCK'): s.knopf('zurueck',t,x,84*u,250*u,54*u,s.weg,g=20)
     def s_haupt(s,x,H,u):
-        g=s.sp; s.an.text('STAUWERK',x,H-190*u,88*u,HELL); s.kasten(x+4*u,H-216*u,90*u,5*u,(*ORANGE,1)); s.an.text('Talsperre.  WARDEN gegen ROTLAUF.',x+4*u,H-256*u,20*u,GRAU); y=H-370*u
+        g=s.sp; s.an.text('SPERRFEUER',x,H-190*u,88*u,HELL); s.kasten(x+4*u,H-216*u,90*u,5*u,(*ORANGE,1)); s.an.text('Vier Karten.  WARDEN gegen ROTLAUF.',x+4*u,H-256*u,20*u,GRAU); y=H-370*u
         for id,t,kl,fn in(('spielen','SPIELEN','gegen Bots',lambda: s.geh('spiel')),('online','ZUSAMMEN SPIELEN','WLAN oder Code',lambda: s.geh('online')),('waffe','WAFFE WÄHLEN',g.namen[WN[g.lieb]],lambda: s.geh('waffe')),('opt','EINSTELLUNGEN','',lambda: s.geh('opt')),('tasten','STEUERUNG','',lambda: s.geh('tasten')),('ende','BEENDEN','',lambda: True)): s.knopf(id,t,x,y,540*u,66*u,fn,id=='spielen',kl); y-=78*u
     def spielwahl(s,x,y,u):
         g=s.sp
         def neu(k,v): setattr(g,k,v); g.merken()
-        s.wahl('geg','Gegner',[(i,str(i)) for i in range(1,7)],g.gegner,x,y,lambda v: neu('gegner',v)); s.wahl('stu','Stärke der Bots',[(k,k) for k in STUFEN],g.stufe,x,y-104*u,lambda v: neu('stufe',v)); s.wahl('zie','Runde geht bis',[(v,str(v)) for v in(10,15,25,40)],g.ziel,x,y-208*u,lambda v: neu('ziel',v)); s.an.text(f'Du bekommst {g.gegner-1} Bot{"s" if g.gegner!=2 else ""} auf deine Seite.' if g.gegner>1 else 'Du spielst allein gegen einen Bot.',x,y-244*u,16*u,GRAU)
+        s.wahl('kar','Karte: '+KARTEN[g.karte].satz,[(k,m.name) for k,m in KARTEN.items()],g.karte,x,y+104*u,g.karte_waehlen); s.wahl('geg','Gegner',[(i,str(i)) for i in range(1,7)],g.gegner,x,y,lambda v: neu('gegner',v)); s.wahl('stu','Stärke der Bots',[(k,k) for k in STUFEN],g.stufe,x,y-104*u,lambda v: neu('stufe',v)); s.wahl('zie','Runde geht bis',[(v,str(v)) for v in(10,15,25,40)],g.ziel,x,y-208*u,lambda v: neu('ziel',v)); s.an.text(f'Du bekommst {g.gegner-1} Bot{"s" if g.gegner!=2 else ""} auf deine Seite.' if g.gegner>1 else 'Du spielst allein gegen einen Bot.',x,y-244*u,16*u,GRAU)
     def s_spiel(s,x,H,u):
-        s.kopf('GEGEN BOTS'); y=H-330*u; s.spielwahl(x,y,u); s.knopf('wf','WAFFE',x,y-342*u,520*u,58*u,lambda: s.geh('waffe'),klein=s.sp.namen[WN[s.sp.lieb]],g=20); s.knopf('los','LOS',x,y-426*u,520*u,70*u,s.sp.neues_spiel,True,g=28); s.zurueck_(x,u)
+        s.kopf('GEGEN BOTS'); y=H-386*u; s.spielwahl(x,y,u); s.knopf('wf','WAFFE',x,y-322*u,520*u,54*u,lambda: s.geh('waffe'),klein=s.sp.namen[WN[s.sp.lieb]],g=20); s.knopf('los','LOS',x,y-402*u,520*u,70*u,s.sp.neues_spiel,True,g=28); s.zurueck_(x,u)
     def s_waffe(s,x,H,u):
         g=s.sp; s.kopf('WAFFE'); zeig=s.fok if s.fok<12 else g.lieb
         def nimm(i): g.nimm(i); g.merken()
@@ -175,22 +173,22 @@ class Menue:
     def s_lobby(s,x,H,u):
         g=s.sp; s.kopf('WARTERAUM')
         if g.rolle!='host':
-            s.an.text('Du bist dabei.',x,H-280*u,26*u,HELL); s.an.text('Warte, bis der Gastgeber startet'+'.'*(1+int(s.t*2)%3),x,H-316*u,19*u,GRAU); s.leute(x,H-380*u,u); s.knopf('wf','WAFFE',x,H-700*u,520*u,58*u,lambda: s.geh('waffe'),klein=g.namen[WN[g.lieb]],g=20); s.zurueck_(x,u,'VERLASSEN'); return
+            s.an.text(f'Du bist dabei. Karte: {g.w.K.m.name}',x,H-280*u,26*u,HELL); s.an.text('Warte, bis der Gastgeber startet'+'.'*(1+int(s.t*2)%3),x,H-316*u,19*u,GRAU); s.leute(x,H-380*u,u); s.knopf('wf','WAFFE',x,H-700*u,520*u,58*u,lambda: s.geh('waffe'),klein=g.namen[WN[g.lieb]],g=20); s.zurueck_(x,u,'VERLASSEN'); return
         s.code(x,H-320*u,u); s.leute(x,H-400*u,u)
         def zus(v): g.zusammen=v; g.lobby(); g.merken()
-        s.wahl('zus','Teams',[(True,'zusammen gegen Bots'),(False,'gegeneinander')],g.zusammen,x,H-650*u,zus); s.knopf('ein','GEGNER, STÄRKE, RUNDE',x,H-726*u,520*u,50*u,lambda: s.geh('regeln'),klein=f'{g.gegner}  ·  {g.stufe}  ·  {g.ziel}',g=17); s.knopf('wf','WAFFE',x,H-784*u,520*u,50*u,lambda: s.geh('waffe'),klein=g.namen[WN[g.lieb]],g=17); s.knopf('los','STARTEN',x,H-866*u,520*u,70*u,g.loslegen,True,'Freunde können auch später dazu',g=26); s.zurueck_(x,u,'SCHLIESSEN')
+        s.wahl('zus','Teams',[(True,'zusammen gegen Bots'),(False,'gegeneinander')],g.zusammen,x,H-650*u,zus); s.knopf('ein','KARTE UND REGELN',x,H-726*u,520*u,50*u,lambda: s.geh('regeln'),klein=f'{KARTEN[g.karte].name}  ·  {g.gegner} gegen {g.gegner}  ·  {g.stufe}',g=17); s.knopf('wf','WAFFE',x,H-784*u,520*u,50*u,lambda: s.geh('waffe'),klein=g.namen[WN[g.lieb]],g=17); s.knopf('los','STARTEN',x,H-866*u,520*u,70*u,g.loslegen,True,'Freunde können auch später dazu',g=26); s.zurueck_(x,u,'SCHLIESSEN')
     def leute(s,x,y,u):
         g=s.sp; L=[f for f in g.w.F.values() if not f.bot]; s.an.text(f'Spieler ({len(L)})',x,y,17*u,GRAU)
         for i,f in enumerate(L[:10]): s.an.text(f.name+('  (du)' if f is g.ich else ''),x+(i%2)*260*u,y-(34+30*(i//2))*u,21*u,PETROL if f.team==0 else ROST)
-    def s_regeln(s,x,H,u): s.kopf('REGELN'); s.spielwahl(x,H-330*u,u); s.zurueck_(x,u,'FERTIG')
+    def s_regeln(s,x,H,u): s.kopf('REGELN'); s.spielwahl(x,H-420*u,u); s.zurueck_(x,u,'FERTIG')
     def s_pause(s,x,H,u):
         g=s.sp; s.kopf('PAUSE','Das Spiel läuft weiter.' if g.rolle!='allein' else ''); y=H-320*u
         for id,t,kl,fn in(('weiter','WEITERSPIELEN','',g.weiter),('waffe','WAFFE WÄHLEN',g.namen[WN[g.lieb]],lambda: s.geh('waffe')),('opt','EINSTELLUNGEN','',lambda: s.geh('opt')),('tasten','STEUERUNG','',lambda: s.geh('tasten')),('raus','RUNDE VERLASSEN','zum Hauptmenü',lambda: (g.trennen(),s.heim()) and None),('ende','SPIEL BEENDEN','',lambda: True)): s.knopf(id,t,x,y,520*u,62*u,fn,id=='weiter',kl); y-=74*u
         if g.rolle=='host': s.code(x,y-60*u,u)
     # ================= Buehne: Figuren und Waffe vor der Karte =================
     def szene(s,dt,rv,sp):
-        g=s.sp; s.t+=dt; h=g.h; x,y,z,yaw,pi_=BUEHNE[0]; waffe=s.seite=='waffe'; yaw+=.018*math.sin(s.t*.23); pi_+=.006*math.sin(s.t*.31); sp.lens=2*20.
-        R=Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-pi_,4,'Y'); C=R.to_3x3()@Matrix(((0,0,-1),(-1,0,0),(0,1,0))); auge=Vector((x,y,z)); rv.view_perspective='PERSP'; rv.view_distance=.1; rv.view_rotation=C.to_quaternion(); rv.view_location=auge-C@Vector((0,0,.1)); bpy.data.lights['Sonne'].energy=4.2; O['VM_Blitz'].location=WEG
+        g=s.sp; s.t+=dt; h=g.h; x,y,z,yaw,pi_=g.w.K.m.buehne; waffe=s.seite=='waffe'; yaw+=.018*math.sin(s.t*.23); pi_+=.006*math.sin(s.t*.31); sp.lens=2*20.
+        R=Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-pi_,4,'Y'); C=R.to_3x3()@Matrix(((0,0,-1),(-1,0,0),(0,1,0))); auge=Vector((x,y,z)); rv.view_perspective='PERSP'; rv.view_distance=.1; rv.view_rotation=C.to_quaternion(); rv.view_location=auge-C@Vector((0,0,.1)); bpy.data.lights['Sonne'].energy=g.w.K.m.licht[0]; O['VM_Blitz'].location=WEG
         if s.fig is None: s.fig=[Figur(900,'',0),Figur(901,'',1)]; [setattr(f,'lebt',True) for f in s.fig]; s.kombi=random.Random(5).choice((6,8))
         for j,(f,(vor,seit,dr)) in enumerate(zip(s.fig,((3.0,-.85,2.30),(4.5,-2.45,2.45)))):
             f.team=j; f.waffe=g.lieb if j==0 else s.kombi; q=R@Vector((vor,seit,0)); f.x,f.y=x+q.x,y+q.y; f.z=g.w.K.boden(f.x,f.y,1.); f.yaw=yaw+dr+.05*math.sin(s.t*.5+j); f.pitch=-.05+.02*math.sin(s.t*.8+j); f.ads=0; p=g.p[j]
