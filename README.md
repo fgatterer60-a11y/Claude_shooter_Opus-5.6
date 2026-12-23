@@ -32,7 +32,7 @@ Dafür braucht es zusätzlich die Xcode Command Line Tools.
 app/bauen.sh --zip
 ```
 
-App und ZIP landen im Ordner `fertig`. Das Skript überschreibt nichts, ein anderer Ordner geht mit `ZIEL=neu app/bauen.sh --zip`.
+App und ZIP landen im Ordner `fertig.noindex/neu`. Das Skript überschreibt nichts, ein anderer Ordner geht mit `ZIEL=neu app/bauen.sh --zip`.
 
 ## Aufbau
 

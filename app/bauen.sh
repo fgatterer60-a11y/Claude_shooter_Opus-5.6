@@ -2,12 +2,12 @@
 # Baut STAUWERK.app aus dem Spiel und einem installierten Blender 5.3.
 #   app/bauen.sh          nur die App
 #   app/bauen.sh --zip    App und STAUWERK-mac.zip zum Weitergeben
-# Das Skript loescht nichts: Liegt schon eine App oder ein ZIP im Ordner "fertig", bricht es ab.
+# Das Skript loescht nichts: Liegt schon eine App oder ein ZIP im Zielordner, bricht es ab. (.noindex: Spotlight zeigt Baustaende nicht an)
 # Anderer Zielordner: ZIEL=neu app/bauen.sh --zip
 set -eu
 cd "$(dirname "$0")/.."
 BL="${BLENDER_APP:-/Applications/Blender.app}"
-ZIEL="${ZIEL:-fertig}"
+ZIEL="${ZIEL:-fertig.noindex/neu}"
 A="$ZIEL/STAUWERK.app"
 C="$A/Contents"
 
@@ -35,7 +35,10 @@ for g in 16 32 128 256 512; do
 done
 iconutil -c icns "$I" -o "$C/Resources/STAUWERK.icns"
 
-ditto "$BL" "$C/Resources/Blender.app"
+# Blender kommt nicht als eigene App hinein, sondern als Spielkern von STAUWERK
+ditto "$BL/Contents/MacOS/Blender" "$C/MacOS/STAUWERK-Spiel"
+for d in "$BL"/Contents/Resources/5.* "$BL/Contents/Resources/lib" "$BL/Contents/Resources/text"; do ditto "$d" "$C/Resources/$(basename "$d")"; done
+codesign --force -s - -i spiel.stauwerk.kern "$C/MacOS/STAUWERK-Spiel"
 codesign --force -s - "$A"
 codesign --verify --deep --strict "$A" && echo "Signatur in Ordnung"
 du -sh "$A"

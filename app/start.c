@@ -1,4 +1,5 @@
-/* STAUWERK: startet das mitgelieferte Blender mit dem Spiel.
+/* STAUWERK: startet den Spielkern (Blender) neben sich in derselben App,
+   damit macOS nur eine App sieht: Name, Symbol und Fokus gehoeren STAUWERK.
    Einstellungen liegen in ~/Library/Application Support/STAUWERK */
 #include <mach-o/dyld.h>
 #include <libgen.h>
@@ -16,7 +17,7 @@ int main(int n, char **a) {
     int sim = 0, i, k = 0;
     if (_NSGetExecutablePath(roh, &g) || !realpath(roh, voll)) return 1;
     snprintf(r, sizeof r, "%s/../Resources", dirname(voll));
-    snprintf(b, sizeof b, "%s/Blender.app/Contents/MacOS/Blender", r);
+    snprintf(b, sizeof b, "%s/../MacOS/STAUWERK-Spiel", r);
     snprintf(f, sizeof f, "%s/spiel.blend", r);
     snprintf(p, sizeof p, "%s/spiel/spiel.py", r);
     const char *h = getenv("HOME");
@@ -37,6 +38,6 @@ int main(int n, char **a) {
     v[k++] = "--";
     for (i = 1; i < n; i++) if (strncmp(a[i], "-psn", 4)) v[k++] = a[i];
     execv(b, v);
-    perror("Blender");
+    perror("STAUWERK");
     return 1;
 }
